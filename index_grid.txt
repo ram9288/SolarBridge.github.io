@@ -1,0 +1,86 @@
+<!-- ── DASHBOARD GRID REBORN ── -->
+<div class="dashboard-content" id="dashboard-grid">
+    
+    <!-- ── ROW 1: CORE ── -->
+    <section class="card glass-panel hero-section animate-up" style="grid-column: span 2;">
+        <div class="hero-content">
+            <h1 class="page-title">Field Operations</h1>
+            <p class="page-subtitle">Welcome back, <span id="user-name-display">Technician</span> | Pune Sector</p>
+        </div>
+    </section>
+
+    <!-- Technician Metric (Row 1, Col 3) -->
+    <section class="card glass-panel tech-only animate-up" style="display:none; animation-delay: 0.1s; background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(15, 23, 42, 0.6)); border-color: rgba(56, 189, 248, 0.2);">
+        <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1rem;">
+            <div style="width:36px; height:36px; border-radius:8px; background:rgba(56,189,248,0.15); color:var(--clr-primary); display:flex; align-items:center; justify-content:center;">
+                <i class="fa-solid fa-indian-rupee-sign"></i>
+            </div>
+            <h3 style="margin:0; font-size:1rem; color:#fff;">Daily Payout</h3>
+        </div>
+        <div style="font-size:2rem; font-weight:800; color:#fff; line-height:1;">₹2,850</div>
+        <p style="margin:5px 0 0 0; font-size:0.75rem; color:var(--clr-text-muted);">Potential earnings today</p>
+    </section>
+
+    <!-- Customer Metric (Row 1, Col 3) -->
+    <section class="card glass-panel customer-only animate-up" style="display:none; animation-delay: 0.1s;">
+        <div class="stat-header">
+            <span class="stat-label">System Efficiency</span>
+            <span class="percentage accent-color">94%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill accent-bg" style="width: 94%"></div></div>
+    </section>
+
+    <!-- ── ROW 2: ANALYTICS ── -->
+    <section class="card glass-panel chart-section animate-up" style="grid-column: span 2; animation-delay: 0.2s; height: 320px;">
+        <h3>Weather-to-Energy Graph</h3>
+        <div class="chart-container"><canvas id="energyChart"></canvas></div>
+    </section>
+
+    <!-- Technician Performance (Row 2, Col 3) -->
+    <section class="card glass-panel tech-only animate-up" style="display:none; animation-delay: 0.3s;">
+        <h3 style="margin-bottom:1rem; font-size:1rem;">Field Rating</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <span style="font-size:1.5rem; font-weight:800; color:#fff;">4.9 ★</span>
+            <span style="font-size:0.7rem; color:#34D399; font-weight:700;">TOP 5% IN PUNE</span>
+        </div>
+        <div style="font-size:0.75rem; color:var(--clr-text-muted);">Avg. Resolution Time: <strong>22m</strong></div>
+    </section>
+
+    <!-- Customer Eco Impact (Row 2, Col 3) -->
+    <section class="card glass-panel customer-only animate-up" style="display:none; animation-delay: 0.3s; background:rgba(52,211,153,0.05); border-color:rgba(52,211,153,0.1);">
+        <h3 style="margin-bottom:1rem; color:var(--clr-secondary); font-size:1rem;">Eco Impact</h3>
+        <div style="font-size:1.5rem; font-weight:800; color:#fff;">12.4 <span style="font-size:0.8rem; font-weight:400; color:var(--clr-text-muted);">Tons CO₂</span></div>
+        <p style="margin:5px 0 0 0; font-size:0.75rem; color:#34D399;"><i class="fa-solid fa-tree"></i> 562 Trees Saved</p>
+    </section>
+
+    <!-- ── ROW 3: EXECUTION ── -->
+    <!-- Technician Priority Dispatch (Row 3, Col 1-2) -->
+    <section class="card glass-panel tech-only animate-up" id="tech-assignments" style="display:none; grid-column: span 2; animation-delay: 0.4s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+            <div>
+                <h3 style="margin:0;">Priority Dispatch</h3>
+                <p style="margin:4px 0 0 0; font-size:0.85rem; color:var(--clr-text-muted);">Nearby maintenance calls in Pune Sector</p>
+            </div>
+            <span style="background:rgba(56,189,248,0.1); color:var(--clr-primary); padding:4px 12px; border-radius:20px; font-size:0.7rem; font-weight:700;">🟢 Online</span>
+        </div>
+        <div id="tech-schedule-list" style="display:grid; gap:1rem;"></div>
+    </section>
+
+    <!-- Customer Service Tickets (Row 3, Col 1-2) -->
+    <section class="card glass-panel customer-only animate-up" style="display:none; grid-column: span 2; animation-delay: 0.4s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+            <h3 style="margin:0;">Active Service Tickets</h3>
+            <button class="btn btn-primary" onclick="openComplaintModal()" style="padding:8px 16px; font-size:0.85rem;"><i class="fa-solid fa-plus"></i> New Complaint</button>
+        </div>
+        <div id="customer-tickets-list">
+             <!-- Ticket implementation remains same -->
+        </div>
+    </section>
+
+    <!-- Notifications (Row 3, Col 3) -->
+    <section class="card glass-panel alert-section animate-up" style="animation-delay: 0.5s;">
+        <h3>Notifications</h3>
+        <ul class="alert-list" id="alert-list"></ul>
+    </section>
+
+</div>

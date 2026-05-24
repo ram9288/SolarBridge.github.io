@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Efficiency Calculator | SolarBridge</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/calculator.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="calculator.html" class="nav-link active"><i class="fa-solid fa-camera-retro"></i> AI Diagnostic</a>
+                <a href="vendor.html?v=2" class="nav-link"><i class="fa-solid fa-certificate"></i> Vendor Registry</a>
+                <a href="directory.html" class="nav-link"><i class="fa-solid fa-map-location-dot"></i> Tech Directory</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet" id="admin-avatar" onclick="openPSM('user-profile')" style="cursor:pointer;">
+                    <div class="user-avatar" style="background: var(--clr-primary); display:grid; place-items:center;">
+                        <i class="fa-solid fa-user" style="font-size:0.8rem; color:#fff;"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.85rem; font-weight:700;" class="admin-name">User</div>
+                        <div style="font-size:0.75rem; color:var(--clr-text-muted);" class="admin-role">Customer Account</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-up" style="font-size:0.7rem; color:var(--clr-text-muted);"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content glass-panel" style="padding: 1.5rem 2rem; background: radial-gradient(circle at 50% 50%, #172033 0%, #0F172A 100%); overflow-y: auto; overflow-x: hidden;">
+            <header class="main-header" style="overflow:visible; display:flex; justify-content:space-between; margin-bottom:2rem; background:transparent; border-bottom:none; padding:0; min-height: 40px; align-items:center;">
+            <div style="display:flex; align-items:center; gap:1.5rem;">
+                <div style="font-weight:700; color:var(--clr-text-muted); font-size:0.75rem; letter-spacing:1px;">USER_INTERFACE_NODE_774</div>
+                <div style="padding:2px 8px; border-radius:4px; background:rgba(56,189,248,0.1); color:var(--clr-primary); font-size:0.6rem; font-weight:800; border:1px solid rgba(56,189,248,0.2);">ACTIVE_MONITORING</div>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:25px;">
+                <div class="notif-wrapper" style="position:relative;">
+                    <span class="notification-bell" onclick="openPSM('settings')" style="font-size:1.1rem; color:var(--clr-text-muted); cursor:pointer;">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="badge" style="position:absolute; top:-5px; right:-5px; width:12px; height:12px; font-size:0.65rem; border-radius:50%; background:var(--clr-danger); color:#fff; display:flex; align-items:center; justify-content:center;">1</span>
+                    </span>
+                </div>
+
+                <div class="status-badge badge-progress" style="padding:4px 12px; font-size:0.7rem; background:rgba(59, 130, 246, 0.1);">
+                    SYNC_READY
+                </div>
+                
+                <button class="btn-override" id="logout-btn" style="background:rgba(255,255,255,0.03); border-color:rgba(255,255,255,0.1); color:var(--clr-text-muted); font-size:0.7rem; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </header>
+
+            <div class="calc-grid">
+                
+                <!-- Upload Section (Left) -->
+                <div class="card glass-panel upload-section" id="upload-panel">
+                    <h2><i class="fa-solid fa-microchip" style="color: var(--clr-primary);"></i> CV Scan & Diagnostics</h2>
+                    <p class="subtitle" style="margin-bottom: 2rem;">Upload drone imagery or CSV log files for computer vision and anomaly detection.</p>
+                    
+                    <div class="cv-dropzone" id="cv-dropzone">
+                        <i class="fa-solid fa-satellite-dish cv-icon"></i>
+                        <h3>Drag & Drop Panel Imagery</h3>
+                        <p>Supports .JPG, .PNG, or .TIF (Thermal)</p>
+                        <input type="file" id="cv-file-input" hidden accept="image/*,.csv">
+                        <button class="btn btn-primary" style="margin-top: 1rem;" onclick="document.getElementById('cv-file-input').click()">Browse Files</button>
+                    </div>
+
+                    <div class="processing-overlay" id="processing-overlay" style="display: none;">
+                        <div class="loader"></div>
+                        <h3 style="margin-top: 1rem; color: var(--clr-primary);">Running Diagnostics...</h3>
+                        <p class="subtitle" id="process-status">Aligning imagery...</p>
+                    </div>
+
+                </div>
+
+                <!-- Analysis Results Section (Right) -->
+                <div class="card glass-panel results-section" id="results-panel" style="display: none;">
+                    <div class="results-header">
+                        <h2>Analysis Complete</h2>
+                        <span class="status-badge"><i class="fa-solid fa-triangle-exclamation"></i> Action Required</span>
+                    </div>
+
+                    <!-- Image Display with Bounding Boxes (Single Mode) -->
+                    <div class="image-analysis-container" id="single-image-container">
+                        <img src="assets/solar_panel.png" alt="Analyzed Solar Panel" class="analyzed-image" id="analyzed-img">
+                    </div>
+
+                    <!-- Batch Report View (CSV Mode) -->
+                    <div id="batch-report-container" style="display: none;">
+                        <div class="batch-summary glass-panel" style="background: rgba(30, 41, 59, 0.8); margin-bottom: 1.5rem; padding: 1.5rem;">
+                            <h3>Batch Repair Report Summary</h3>
+                            <div style="display: flex; gap: 2rem; margin-top: 1rem; color: var(--clr-text-main);">
+                                <div><strong id="batch-total">0</strong> Total Panels</div>
+                                <div style="color: var(--clr-danger);"><strong id="batch-faulty">0</strong> Faulty Panels</div>
+                                <div><strong>₹<span id="batch-loss">0.00</span></strong> Est. Loss</div>
+                            </div>
+                            <button class="btn btn-outline" style="margin-top: 1rem;" onclick="window.print()"><i class="fa-solid fa-file-pdf"></i> Export PDF Repair Report</button>
+                        </div>
+                        
+                        <!-- Dynamic Comparison Cards injected here -->
+                        <div id="batch-cards" style="display: flex; flex-direction: column; gap: 1.5rem;"></div>
+                    </div>
+
+                    <!-- Findings Summary -->
+                    <div class="findings-summary" id="dynamic-findings">
+                        <!-- Default placeholder or dynamically cleared -->
+                    </div>
+
+                    <div class="action-buttons" id="dynamic-actions">
+                        <!-- Appended dynamically -->
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Auth Guard + Analysis Logic -->
+    <script src="js/auth.js"></script>
+    <script src="js/calculator.js"></script>
+</body>
+</html>

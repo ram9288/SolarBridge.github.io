@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarBridge | Sentinel Dashboard</title>
+    
+    <!-- External Assets -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        /* Sentinel Specific Quantum Styles */
+        :root {
+            --clr-quantum-blue: #0ea5e9;
+            --clr-quantum-glow: rgba(14, 165, 233, 0.4);
+            --clr-emerald-glow: rgba(16, 185, 129, 0.3);
+            --clr-amber-glow: rgba(245, 158, 11, 0.3);
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--clr-quantum-blue);
+            color: var(--clr-quantum-blue);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-outline:hover {
+            background: var(--clr-quantum-blue);
+            color: #fff;
+        }
+
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: auto auto auto;
+            gap: 1.5rem;
+            padding: 1.5rem;
+        }
+
+        /* Hero / Digital Twin Panel */
+        .digital-twin-card {
+            grid-column: span 3;
+            grid-row: span 2;
+            position: relative;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.7));
+            overflow: hidden;
+            border: 1px solid var(--clr-quantum-glow);
+        }
+
+        .digital-twin-view {
+            width: 100%;
+            height: 450px;
+            background-image: url('assets/digital_twin.png');
+            background-size: cover;
+            background-position: center;
+            border-radius: 16px;
+            position: relative;
+        }
+
+        .neural-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, transparent 20%, rgba(11, 17, 32, 0.4) 100%);
+            pointer-events: none;
+        }
+
+        /* Ticker / ROI */
+        .roi-ticker {
+            grid-column: span 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--clr-emerald-glow);
+        }
+
+        .roi-countdown {
+            font-size: 3.5rem;
+            font-family: 'Outfit';
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--clr-primary), var(--clr-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px var(--clr-emerald-glow);
+        }
+
+        /* $SOLAR Wallet */
+        .wallet-card {
+            grid-column: span 1;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--clr-amber-glow);
+        }
+
+        .wallet-balance {
+            font-size: 2.5rem;
+            font-family: 'Outfit';
+            color: #fff;
+            margin: 0.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .token-symbol {
+            color: var(--clr-accent);
+            font-size: 1.5rem;
+        }
+
+        /* SmartSight AI Panel */
+        .smartsight-card {
+            grid-column: span 2;
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .scan-window {
+            height: 200px;
+            background: #000;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--clr-quantum-blue);
+            box-shadow: 0 0 15px var(--clr-quantum-blue);
+            animation: scanning 4s infinite linear;
+            display: none;
+        }
+
+        @keyframes scanning {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        /* Service Handshake / Tracking */
+        .tracking-card {
+            grid-column: span 2;
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .handshake-stepper {
+            display: flex;
+            justify-content: space-between;
+            margin: 2rem 0;
+            position: relative;
+        }
+
+        .handshake-line {
+            position: absolute;
+            top: 15px;
+            left: 5%;
+            width: 90%;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            z-index: 1;
+        }
+
+        .handshake-progress {
+            position: absolute;
+            top: 15px;
+            left: 5%;
+            height: 2px;
+            background: var(--clr-secondary);
+            z-index: 2;
+            width: 50%;
+            transition: width 1s ease;
+        }
+
+        .h-step {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+            width: 60px;
+        }
+
+        .h-dot {
+            width: 32px;
+            height: 32px;
+            background: var(--clr-bg);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            margin: 0 auto 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+
+        .h-step.active .h-dot {
+            background: var(--clr-secondary);
+            border-color: var(--clr-secondary);
+            box-shadow: 0 0 15px var(--clr-secondary);
+            color: #fff;
+        }
+
+        .h-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--clr-text-muted);
+        }
+
+        /* Profile Hub View (Hidden by default) */
+        #profile-hub {
+            display: none;
+            padding: 2rem;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2.5rem;
+        }
+
+        .profile-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .profile-avatar-giant {
+            width: 180px;
+            height: 180px;
+            border-radius: 40px;
+            background: linear-gradient(135deg, var(--clr-quantum-blue), #0284c7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            font-family: 'Outfit';
+            font-weight: 800;
+            color: #fff;
+            box-shadow: 0 20px 40px rgba(14, 165, 233, 0.3);
+            margin: 0 auto;
+        }
+
+        .profile-main-card {
+            background: rgba(30, 41, 59, 0.4);
+            border-radius: 24px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--clr-text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-group input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 1rem;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Inter';
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--clr-quantum-blue);
+        }
+
+        .trust-score-badge {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--clr-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        /* Utilities */
+        .fade-out { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .fade-in { opacity: 1; pointer-events: all; transition: opacity 0.3s; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-link active" onclick="switchView('dashboard')"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="calculator.html" class="nav-link"><i class="fa-solid fa-camera-retro"></i> AI Diagnostic</a>
+                <a href="vendor.html?v=2" class="nav-link"><i class="fa-solid fa-certificate"></i> Vendor Registry</a>
+                <a href="directory.html" class="nav-link"><i class="fa-solid fa-map-location-dot"></i> Tech Directory</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet" id="admin-avatar" onclick="switchView('profile')" style="cursor:pointer;">
+                    <div class="user-avatar" style="background: var(--clr-primary); display:grid; place-items:center;">
+                        <i class="fa-solid fa-user" style="font-size:0.8rem; color:#fff;"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.85rem; font-weight:700;" class="user-name">User</div>
+                        <div style="font-size:0.75rem; color:var(--clr-text-muted);" class="user-role">Customer Account</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="font-size:0.7rem; color:var(--clr-text-muted);"></i>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content glass-panel" style="padding: 1.5rem 2rem; background: radial-gradient(circle at 50% 50%, #172033 0%, #0F172A 100%); overflow-y: auto; overflow-x: hidden;">
+            <!-- TOP HEADER -->
+            <header class="main-header" style="overflow:visible; display:flex; justify-content:space-between; margin-bottom:2rem; background:transparent; border-bottom:none; padding:0; min-height: 40px; align-items:center;">
+                <div style="display:flex; align-items:center; gap:1.5rem;">
+                    <div style="font-weight:700; color:var(--clr-text-muted); font-size:0.75rem; letter-spacing:1px;">USER_INTERFACE_NODE_774</div>
+                    <div style="padding:2px 8px; border-radius:4px; background:rgba(56,189,248,0.1); color:var(--clr-primary); font-size:0.6rem; font-weight:800; border:1px solid rgba(56,189,248,0.2);">ACTIVE_MONITORING</div>
+                </div>
+                
+                <div style="display:flex; align-items:center; gap:25px;">
+                    <div class="notif-wrapper" style="position:relative;">
+                        <span class="notification-bell" onclick="switchView('profile')" style="font-size:1.1rem; color:var(--clr-text-muted); cursor:pointer;">
+                            <i class="fa-solid fa-bell"></i>
+                            <span class="badge" style="position:absolute; top:-5px; right:-5px; width:12px; height:12px; font-size:0.65rem; border-radius:50%; background:var(--clr-danger); color:#fff; display:flex; align-items:center; justify-content:center;">1</span>
+                        </span>
+                    </div>
+
+                    <div class="status-badge badge-progress" style="padding:4px 12px; font-size:0.7rem; background:rgba(59, 130, 246, 0.1);">
+                        SYNC_READY
+                    </div>
+                    
+                    <button class="btn-override" onclick="SBAuth.logout()" style="background:rgba(255,255,255,0.03); border-color:rgba(255,255,255,0.1); color:var(--clr-text-muted); font-size:0.7rem; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="dashboard-layout">
+                <!-- Hero Digital Twin Card -->
+                <div class="metric-card digital-twin-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem;">
+                        <h3 style="margin:0;"><i class="fa-solid fa-microchip"></i> Sentinel Digital Twin</h3>
+                        <div class="trust-score-badge"><i class="fa-solid fa-shield-halved"></i> GRID HEALTH: OPTIMAL</div>
+                    </div>
+                    <div class="digital-twin-view">
+                        <div class="neural-overlay"></div>
+                    </div>
+                </div>
+
+                <!-- ROI Ticker -->
+                <div class="metric-card roi-ticker">
+                    <h3 style="color: var(--clr-secondary);"><i class="fa-solid fa-chart-line"></i> ROI Countdown</h3>
+                    <div class="roi-countdown" id="roi-val">314</div>
+                    <p class="subtitle" style="font-size:0.8rem; margin-top:0;">DAYS TO BREAK-EVEN</p>
+                    <div style="margin-top: 1.5rem; text-align: left; font-size: 0.8rem;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 0.5rem;">
+                            <span>Lifetime Savings</span>
+                            <span style="color:var(--clr-secondary)">₹1.42L</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>Daily Yield</span>
+                            <span style="color:var(--clr-primary)">+₹124.50</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- $SOLAR Wallet -->
+                <div class="metric-card wallet-card">
+                    <h3><i class="fa-solid fa-wallet"></i> $SOLAR Wallet</h3>
+                    <div class="wallet-balance">
+                        24.50 <span class="token-symbol">⚡</span>
+                    </div>
+                    <p class="text-xs">Est. Value: ₹1,837.50</p>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 1.5rem;">
+                        <button class="btn" style="background: rgba(255,255,255,0.05); color: #fff; font-size: 0.7rem;">DEPOSIT</button>
+                        <button class="btn" style="background: var(--clr-primary); color: #fff; font-size: 0.7rem;">P2P TRADE</button>
+                    </div>
+                </div>
+
+                <!-- SmartSight AI Scanner -->
+                <div class="metric-card smartsight-card">
+                    <h3><i class="fa-solid fa-wand-magic-sparkles"></i> SmartSight™ AI Diagnostic</h3>
+                    <div class="scan-window" onclick="runAIScan()">
+                        <div id="scan-init" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--clr-text-muted);">
+                            <i class="fa-solid fa-camera-rotate" style="font-size:2.5rem; margin-bottom:1rem;"></i>
+                            <span>INITIATE THERMAL HANDSHAKE</span>
+                        </div>
+                        <div class="scan-line" id="scan-line"></div>
+                        <div id="scan-result-overlay" style="position:absolute; inset:0; background:rgba(244,63,94,0.1); display:none;">
+                            <div style="border:2px solid var(--clr-danger); position:absolute; top:30%; left:40%; width:80px; height:60px; border-radius:8px;"></div>
+                            <div style="background:var(--clr-danger); color:#fff; position:absolute; top:25%; left:40%; padding:2px 6px; font-size:8px; font-weight:800;">DEGRADATION CAPTURED</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem; font-size:0.8rem; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:var(--clr-danger)">Hotspots Found: 02</span>
+                        <button class="btn-outline" style="padding: 0.3rem 0.6rem; font-size:0.7rem;">GENERATE REPORT</button>
+                    </div>
+                </div>
+
+                <!-- Tracking Card -->
+                <div class="metric-card tracking-card">
+                    <h3><i class="fa-solid fa-truck-fast"></i> Service Handshake</h3>
+                    <div class="handshake-stepper">
+                        <div class="handshake-line"></div>
+                        <div class="handshake-progress" id="h-progress" style="width: 60%;"></div>
+                        <div class="h-step active">
+                            <div class="h-dot"><i class="fa-solid fa-file-invoice"></i></div>
+                            <span class="h-label">Raised</span>
+                        </div>
+                        <div class="h-step active">
+                            <div class="h-dot"><i class="fa-solid fa-user-check"></i></div>
+                            <span class="h-label">Assigned</span>
+                        </div>
+                        <div class="h-step active">
+                            <div class="h-dot"><i class="fa-solid fa-location-arrow"></i></div>
+                            <span class="h-label">En-Route</span>
+                        </div>
+                        <div class="h-step">
+                            <div class="h-dot"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+                            <span class="h-label">Fixing</span>
+                        </div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 12px; display:flex; align-items:center; gap:1rem;">
+                        <div class="avatar" style="padding:0.5rem 0.8rem;">VP</div>
+                        <div style="flex-grow:1;">
+                            <div style="font-weight:600; font-size:0.85rem;">Vikas Patil</div>
+                            <div style="font-size:0.7rem; color:var(--clr-text-muted);">ETA: 12 MINS • CHINCHWAD HUB</div>
+                        </div>
+                        <i class="fa-solid fa-phone" style="color:var(--clr-primary); cursor:pointer;"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile View -->
+            <div id="profile-view" class="profile-hub">
+                <div class="profile-grid">
+                    <div class="profile-sidebar">
+                        <div class="profile-avatar-giant">RS</div>
+                        <div style="text-align:center;">
+                            <h2 style="font-family:'Outfit';">Rahul Sharma</h2>
+                            <p style="color:var(--clr-secondary); font-weight:600; font-size:0.9rem;">Verified Elite Owner</p>
+                        </div>
+                        
+                        <div style="margin-top:2rem; display:flex; flex-direction:column; gap:0.5rem;">
+                            <div class="nav-link active"><i class="fa-solid fa-user-gear"></i> Account Settings</div>
+                            <div class="nav-link"><i class="fa-solid fa-shield-halved"></i> Security & 2FA</div>
+                            <div class="nav-link"><i class="fa-solid fa-solar-panel"></i> System Specs</div>
+                            <div class="nav-link"><i class="fa-solid fa-bell"></i> Notifications</div>
+                        </div>
+                    </div>
+
+                    <div class="profile-main-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2.5rem;">
+                            <h2 style="margin:0; font-family:'Outfit';">Digital Identity</h2>
+                            <div class="trust-score-badge" style="background: rgba(14, 165, 233, 0.1); color: var(--clr-quantum-blue); border-color: rgba(14, 165, 233, 0.2);">
+                                TRUST SCORE: 994
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="profile-name" value="Rahul Sharma">
+                            </div>
+                            <div class="form-group">
+                                <label>Email Anchor</label>
+                                <input type="email" id="profile-email" value="rahul.sharma@quantum.io">
+                            </div>
+                            <div class="form-group">
+                                <label>Primary Node (Mobile)</label>
+                                <input type="text" id="profile-phone" value="+91 98765 43210">
+                            </div>
+                            <div class="form-group">
+                                <label>Grid Installation Date</label>
+                                <input type="text" value="12 June 2024" readonly style="background: rgba(255,255,255,0.02); color: var(--clr-text-muted);">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label>Geographic Sector (Region)</label>
+                            <input type="text" id="profile-region" value="Pune North - Sector 7">
+                        </div>
+
+                        <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.05); display:flex; justify-content:flex-end; gap:1rem;">
+                            <button class="btn" style="background:rgba(255,255,255,0.05); color:#fff;" onclick="loadProfile()">Discard Changes</button>
+                            <button class="btn" id="btn-save-profile" style="background:var(--clr-primary); color:#fff; padding: 0.8rem 2rem;" onclick="saveProfile()">Synchronize Profile</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/auth.js"></script>
+    <script>
+        function switchView(view) {
+            const dashboard = document.getElementById('dashboard-view');
+            const profile = document.getElementById('profile-view');
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            if(view === 'dashboard') {
+                dashboard.style.display = 'grid';
+                profile.style.display = 'none';
+                navLinks[0].classList.add('active');
+                navLinks[1].classList.remove('active');
+            } else {
+                dashboard.style.display = 'none';
+                profile.style.display = 'block';
+                navLinks[0].classList.remove('active');
+                navLinks[1].classList.add('active');
+            }
+        }
+
+        function runAIScan() {
+            const line = document.getElementById('scan-line');
+            const init = document.getElementById('scan-init');
+            const overlay = document.getElementById('scan-result-overlay');
+
+            init.style.display = 'none';
+            line.style.display = 'block';
+            
+            setTimeout(() => {
+                line.style.display = 'none';
+                overlay.style.display = 'block';
+            }, 3000);
+        }
+
+        // ROI dynamic ticker simulation
+        let days = 314;
+        setInterval(() => {
+            if(Math.random() > 0.95) {
+                days--;
+                document.getElementById('roi-val').textContent = days;
+            }
+        }, 5000);
+
+        // Profile Management Logic
+        function loadProfile() {
+            try {
+                const user = JSON.parse(sessionStorage.getItem('sb_user') || '{}');
+                if (user.full_name) {
+                    document.getElementById('profile-name').value = user.full_name;
+                    // Also update the giant avatar initials and name
+                    const initials = user.full_name.split(' ').map(n => n[0]).join('').toUpperCase();
+                    document.querySelector('.profile-avatar-giant').textContent = initials;
+                    document.querySelector('.profile-sidebar h2').textContent = user.full_name;
+                }
+                if (user.email) document.getElementById('profile-email').value = user.email;
+                if (user.phone) document.getElementById('profile-phone').value = user.phone;
+                if (user.region) document.getElementById('profile-region').value = user.region;
+            } catch(e) {
+                console.error("Error loading profile", e);
+            }
+        }
+
+        function saveProfile() {
+            try {
+                const user = JSON.parse(sessionStorage.getItem('sb_user') || '{}');
+                user.full_name = document.getElementById('profile-name').value;
+                user.email = document.getElementById('profile-email').value;
+                user.phone = document.getElementById('profile-phone').value;
+                user.region = document.getElementById('profile-region').value;
+                
+                sessionStorage.setItem('sb_user', JSON.stringify(user));
+                
+                // Update UI elements
+                if(window.SBAuth) window.SBAuth.syncUI();
+                loadProfile(); // Reload to update big avatar
+                
+                // Show a toast or feedback
+                const btn = document.getElementById('btn-save-profile');
+                const origText = btn.textContent;
+                btn.textContent = 'Saved Successfully!';
+                btn.style.background = 'var(--clr-secondary)';
+                setTimeout(() => {
+                    btn.textContent = origText;
+                    btn.style.background = 'var(--clr-primary)';
+                }, 2000);
+            } catch(e) {
+                console.error("Error saving profile", e);
+            }
+        }
+
+        // Initial view setup
+        switchView('dashboard');
+        loadProfile();
+    </script>
+</body>
+</html>

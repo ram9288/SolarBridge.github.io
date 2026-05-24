@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Vendor Search | SolarBridge India</title>
+    <meta name="description" content="Find verified solar technicians near you in Pune, Mumbai, Bangalore and across India. SolarBridge: proximity search, trust scores, and instant fault report sharing.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/directory.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="calculator.html" class="nav-link"><i class="fa-solid fa-camera-retro"></i> AI Diagnostic</a>
+                <a href="vendor.html?v=2" class="nav-link"><i class="fa-solid fa-certificate"></i> Vendor Registry</a>
+                <a href="directory.html" class="nav-link active"><i class="fa-solid fa-map-location-dot"></i> Tech Directory</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet" id="admin-avatar" onclick="openPSM('user-profile')" style="cursor:pointer;">
+                    <div class="user-avatar" style="background: var(--clr-primary); display:grid; place-items:center;">
+                        <i class="fa-solid fa-user" style="font-size:0.8rem; color:#fff;"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.85rem; font-weight:700;" class="admin-name">User</div>
+                        <div style="font-size:0.75rem; color:var(--clr-text-muted);" class="admin-role">Customer Account</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-up" style="font-size:0.7rem; color:var(--clr-text-muted);"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content glass-panel" style="display: flex; flex-direction: column; padding: 1.5rem 2rem; background: radial-gradient(circle at 50% 50%, #172033 0%, #0F172A 100%); overflow-y: hidden; overflow-x: hidden; height: 100%;">
+
+            <!-- Top Search Bar -->
+            <header class="main-header" style="overflow:visible; display:flex; justify-content:space-between; background:transparent; border-bottom:none; padding:0; min-height: 40px; align-items:center;">
+            <div style="display:flex; align-items:center; gap:1.5rem;">
+                <div style="font-weight:700; color:var(--clr-text-muted); font-size:0.75rem; letter-spacing:1px;">USER_INTERFACE_NODE_774</div>
+                <div style="padding:2px 8px; border-radius:4px; background:rgba(56,189,248,0.1); color:var(--clr-primary); font-size:0.6rem; font-weight:800; border:1px solid rgba(56,189,248,0.2);">ACTIVE_MONITORING</div>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:25px;">
+                <div class="notif-wrapper" style="position:relative;">
+                    <span class="notification-bell" onclick="openPSM('settings')" style="font-size:1.1rem; color:var(--clr-text-muted); cursor:pointer;">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="badge" style="position:absolute; top:-5px; right:-5px; width:12px; height:12px; font-size:0.65rem; border-radius:50%; background:var(--clr-danger); color:#fff; display:flex; align-items:center; justify-content:center;">1</span>
+                    </span>
+                </div>
+
+                <div class="status-badge badge-progress" style="padding:4px 12px; font-size:0.7rem; background:rgba(59, 130, 246, 0.1);">
+                    SYNC_READY
+                </div>
+                
+                <button class="btn-override" id="logout-btn" style="background:rgba(255,255,255,0.03); border-color:rgba(255,255,255,0.1); color:var(--clr-text-muted); font-size:0.7rem; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </header>
+
+            <!-- Directory Layout -->
+            <div class="directory-layout glass-panel" style="flex: 1; min-height: 0; border-radius: 16px; margin-top: 1.5rem; overflow: hidden;">
+                
+                <!-- Left Sidebar: Smart Vendor List -->
+                <div class="vendor-sidebar">
+                    <div class="vendor-header">
+                        <div class="vh-title-row">
+                            <h3 id="dir-title">Verified Partners Nearby</h3>
+                            <span class="sort-label" id="sort-label">Ranked by Smart Score</span>
+                        </div>
+                        <p class="subtitle" id="vendor-count-text">Loading vendors...</p>
+                        
+                        <!-- Enterprise Mode Banner (hidden by default) -->
+                        <div class="enterprise-banner" id="enterprise-banner" style="display:none;">
+                            <i class="fa-solid fa-helicopter"></i>
+                            <div>
+                                <strong>Drone Pilot Bidding</strong>
+                                <small>Enterprise mode: Hire certified drone pilots for site-wide thermal scans.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vendor List -->
+                    <div class="vendor-list" id="dynamic-vendor-list">
+                        <!-- Dynamic content injected by directory.js -->
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Interactive Map -->
+                <div class="map-wrapper">
+                    <div class="map-container" id="map"></div>
+
+                    <!-- Map Legend Overlay -->
+                    <div class="map-overlay">
+                        <div class="map-stat" id="map-stat-count"><i class="fa-solid fa-users"></i> <span id="ov-count">—</span> Vendors</div>
+                        <div class="map-stat" id="map-stat-avg"><i class="fa-solid fa-star"></i> <span id="ov-avg">—</span> Avg. Rating</div>
+                        <div class="map-stat" id="map-stat-city"><i class="fa-solid fa-location-dot"></i> Pune Cluster</div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Share Report Modal (Lead-to-Vendor Bridge) -->
+    <div class="modal" id="share-modal">
+        <div class="modal-content glass-panel" style="margin:8% auto; max-width: 540px;">
+            <button onclick="closeShareModal()" style="position: absolute; top: 1.5rem; right: 1.5rem; background:none; border:none; color:var(--clr-text-muted); cursor:pointer; font-size:1.2rem;"><i class="fa-solid fa-xmark"></i></button>
+            <div style="text-align:center; margin-bottom:1.5rem;">
+                <div style="width:60px;height:60px;border-radius:14px;background:rgba(52,211,153,0.15);color:var(--clr-secondary);display:flex;justify-content:center;align-items:center;font-size:1.5rem;margin:0 auto 0.75rem;">
+                    <i class="fa-solid fa-share-nodes"></i>
+                </div>
+                <h2 style="font-family:var(--font-heading); color:var(--clr-text-main);">SolarBridge — Share Fault Report</h2>
+                <p style="color:var(--clr-text-muted); font-size:0.9rem;">Send a professional diagnosis to <strong id="modal-vendor-name" style="color:var(--clr-primary);">the vendor</strong> instantly.</p>
+            </div>
+
+            <div class="report-preview">
+                <div class="rp-row">
+                    <span class="rp-label"><i class="fa-solid fa-solar-panel"></i> Panel</span>
+                    <span class="rp-value" id="modal-panel-id">P-07 (Hinjewadi Site)</span>
+                </div>
+                <div class="rp-row">
+                    <span class="rp-label"><i class="fa-solid fa-fire-flame-curved"></i> Fault</span>
+                    <span class="rp-value danger" id="modal-fault-type">Hardware Hotspot Detected</span>
+                </div>
+                <div class="rp-row">
+                    <span class="rp-label"><i class="fa-solid fa-chart-line"></i> Eff. Loss</span>
+                    <span class="rp-value danger" id="modal-eff-loss">12.4%</span>
+                </div>
+                <div class="rp-row">
+                    <span class="rp-label"><i class="fa-solid fa-rupee-sign"></i> Est. Revenue Loss</span>
+                    <span class="rp-value" id="modal-cost-loss">₹2,549 / day</span>
+                </div>
+                <div class="rp-row">
+                    <span class="rp-label"><i class="fa-solid fa-link"></i> Secure Link</span>
+                    <span class="rp-value link" id="modal-secure-link">solarbridge.in/r/PUN-2024-A07XK</span>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; margin-top:1.5rem;">
+                <button class="btn btn-primary" style="flex:1;" onclick="sendViaWhatsApp()">
+                    <i class="fa-brands fa-whatsapp"></i> Send via WhatsApp
+                </button>
+                <button class="btn btn-outline" style="flex:1;" onclick="copyReportLink()">
+                    <i class="fa-solid fa-copy"></i> Copy Link
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendor Profile Modal -->
+    <div class="modal" id="vendor-profile-modal">
+        <div class="modal-content glass-panel" style="margin:5% auto; max-width: 650px; max-height:85vh; overflow-y:auto;">
+            <button onclick="closeVendorProfile()" style="position: absolute; top: 1.5rem; right: 1.5rem; background:none; border:none; color:var(--clr-text-muted); cursor:pointer; font-size:1.2rem;"><i class="fa-solid fa-xmark"></i></button>
+            
+            <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; padding-bottom:1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                <div style="background:var(--clr-primary); color:white; width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:bold;" id="profile-avatar">
+                   V
+                </div>
+                <div>
+                    <h2 style="font-family:var(--font-heading); color:var(--clr-text-main); margin-bottom:0.3rem;" id="profile-name">Vendor Name</h2>
+                    <div style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem;" id="profile-badges">
+                        <span style="color:var(--clr-accent);"><i class="fa-solid fa-star"></i> 5.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="markdown-body">
+                <h3>About the Vendor</h3>
+                <p id="profile-desc" style="color:var(--clr-text-muted);">Professional solar maintenance services.</p>
+
+                <h3>Business Information</h3>
+                <ul style="color:var(--clr-text-muted); list-style-type:none; margin-left:0;">
+                    <li style="margin-bottom:0.75rem;"><i class="fa-solid fa-briefcase" style="width:24px; color:var(--clr-primary);"></i> <strong>Services:</strong> <span id="profile-services">Cleaning</span></li>
+                    <li style="margin-bottom:0.75rem;"><i class="fa-solid fa-layer-group" style="width:24px; color:var(--clr-primary);"></i> <strong>Service Tier:</strong> <span id="profile-tier">Residential</span></li>
+                    <li style="margin-bottom:0.75rem;"><i class="fa-solid fa-city" style="width:24px; color:var(--clr-primary);"></i> <strong>City:</strong> <span id="profile-city">Pune</span></li>
+                    <li style="margin-bottom:0.75rem;"><i class="fa-solid fa-calendar-alt" style="width:24px; color:var(--clr-primary);"></i> <strong>Established:</strong> <span id="profile-estd">N/A</span></li>
+                </ul>
+
+                <h3>Certifications & Verification</h3>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;" id="profile-certs">
+                    <!-- Badges injected here -->
+                </div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; margin-top:2rem;">
+                <button class="btn btn-primary" style="flex:1;" id="profile-call-btn">
+                    <i class="fa-solid fa-phone"></i> Contact Vendor
+                </button>
+                <button class="btn btn-outline" style="flex:1;" id="profile-share-btn">
+                    <i class="fa-solid fa-share-nodes"></i> Send Fault Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Auth Guard + Custom Map Logic -->
+    <script src="js/auth.js"></script>
+    <script src="js/directory.js"></script>
+</body>
+</html>

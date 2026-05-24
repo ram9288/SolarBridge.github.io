@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Registry | SolarBridge India</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        .registry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 2rem;
+        }
+        .filter-group {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        .filter-select {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            cursor: pointer;
+        }
+        .vendor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+        .vendor-trust-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: 0.3s;
+        }
+        .vendor-trust-card:hover {
+            border-color: var(--clr-primary);
+            transform: translateY(-5px);
+            background: rgba(15, 23, 42, 0.9);
+        }
+        .cert-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .trust-score-mini {
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .ts-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+        .ts-fill { height: 100%; background: var(--clr-success); border-radius: 2px; }
+        .btn-hire {
+            width: 100%;
+            margin-top: 1.5rem;
+            background: rgba(59,130,246,0.1);
+            color: var(--clr-primary);
+            border: 1px solid rgba(59,130,246,0.2);
+            padding: 0.8rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-hire:hover {
+            background: var(--clr-primary);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="calculator.html" class="nav-link"><i class="fa-solid fa-camera-retro"></i> AI Diagnostic</a>
+                <a href="vendor.html?v=2" class="nav-link active"><i class="fa-solid fa-certificate"></i> Vendor Registry</a>
+                <a href="directory.html" class="nav-link"><i class="fa-solid fa-map-location-dot"></i> Tech Directory</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet" id="admin-avatar" onclick="openPSM('user-profile')" style="cursor:pointer;">
+                    <div class="user-avatar" style="background: var(--clr-primary); display:grid; place-items:center;">
+                        <i class="fa-solid fa-user" style="font-size:0.8rem; color:#fff;"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.85rem; font-weight:700;" class="admin-name">User</div>
+                        <div style="font-size:0.75rem; color:var(--clr-text-muted);" class="admin-role">Customer Account</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-up" style="font-size:0.7rem; color:var(--clr-text-muted);"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content glass-panel" style="padding: 1.5rem 2rem; background: radial-gradient(circle at 50% 50%, #172033 0%, #0F172A 100%); overflow-y: auto; overflow-x: hidden;">
+            <header class="main-header" style="overflow:visible; display:flex; justify-content:space-between; margin-bottom:2rem; background:transparent; border-bottom:none; padding:0; min-height: 40px; align-items:center;">
+            <div style="display:flex; align-items:center; gap:1.5rem;">
+                <div style="font-weight:700; color:var(--clr-text-muted); font-size:0.75rem; letter-spacing:1px;">USER_INTERFACE_NODE_774</div>
+                <div style="padding:2px 8px; border-radius:4px; background:rgba(56,189,248,0.1); color:var(--clr-primary); font-size:0.6rem; font-weight:800; border:1px solid rgba(56,189,248,0.2);">ACTIVE_MONITORING</div>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:25px;">
+                <div class="notif-wrapper" style="position:relative;">
+                    <span class="notification-bell" onclick="openPSM('settings')" style="font-size:1.1rem; color:var(--clr-text-muted); cursor:pointer;">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="badge" style="position:absolute; top:-5px; right:-5px; width:12px; height:12px; font-size:0.65rem; border-radius:50%; background:var(--clr-danger); color:#fff; display:flex; align-items:center; justify-content:center;">1</span>
+                    </span>
+                </div>
+
+                <div class="status-badge badge-progress" style="padding:4px 12px; font-size:0.7rem; background:rgba(59, 130, 246, 0.1);">
+                    SYNC_READY
+                </div>
+                
+                <button class="btn-override" id="logout-btn" style="background:rgba(255,255,255,0.03); border-color:rgba(255,255,255,0.1); color:var(--clr-text-muted); font-size:0.7rem; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </header>
+
+            <div class="registry-header">
+                <div>
+                    <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">All India Registry</h1>
+                    <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Browse MNRE certified and highly-rated solar professionals across India.</p>
+                </div>
+            </div>
+
+            <div class="vendor-grid" id="vendor-grid">
+                <!-- Populated by JS -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const allVendors = [
+            { name: "Tata Power Solar", city: "Pune", area: "Central", rating: 4.9, score: 98, cert: "MNRE CERTIFIED", desc: "Tier-1 company for residential and commercial rooftop maintenance." },
+            { name: "Nextgen Solar (Ambegaon)", city: "Pune", area: "South", rating: 4.8, score: 95, cert: "ELITE PARTNER", desc: "Professional EPC installer, top-rated in Pune region." },
+            { name: "Shanti Thermal Experts", city: "Pune", area: "West", rating: 4.7, score: 91, cert: "THERMAL SPECIALIST", desc: "Specialists in thermal hotspot detection and hardware repair." },
+            { name: "Windsun Eco Systems", city: "Pune", area: "North", rating: 4.6, score: 88, cert: "VERIFIED", desc: "Established local name for repair and maintenance in Chinchwad." },
+            { name: "SolarClean India (Kothrud)", city: "Pune", area: "West", rating: 4.5, score: 85, cert: "CERTIFIED CLEANER", desc: "₹30/panel cleaning with water-fed pole system, zero streaks." },
+            { name: "Inversa Tech Solutions", city: "Pune", area: "East", rating: 4.4, score: 82, cert: "MNRE CERTIFIED", desc: "Certified inverter diagnostics for all major brands including SMA." },
+            { name: "EcoTech Energy", city: "Bangalore", area: "South", rating: 4.7, score: 92, cert: "ISO CERTIFIED", desc: "Specialists in comprehensive grid maintenance and analysis." },
+            { name: "SunRise Innovators", city: "Delhi", area: "North", rating: 4.5, score: 88, cert: "VERIFIED", desc: "Affordable and fast solar panel cleaning and thermal scans." },
+            { name: "SolarClean Pro", city: "Mumbai", area: "West", rating: 4.4, score: 85, cert: "CERTIFIED CLEANER", desc: "Water-fed pole system cleaning, zero streaks." }
+        ];
+
+        function renderVendors(vendors) {
+            const grid = document.getElementById('vendor-grid');
+            grid.innerHTML = '';
+            
+            if(vendors.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding:3rem; color:var(--clr-text-muted);">No vendors found matching the selected filters.</div>';
+                return;
+            }
+
+            vendors.forEach(v => {
+                let certStyle = "background:rgba(56, 189, 248, 0.1); color:var(--clr-primary);";
+                if(v.cert.includes("ELITE")) certStyle = "background:rgba(16, 185, 129, 0.1); color:var(--clr-success);";
+                else if(v.cert.includes("THERMAL")) certStyle = "background:rgba(244, 63, 94, 0.1); color:var(--clr-danger);";
+                else if(v.cert.includes("MNRE")) certStyle = "background:rgba(251, 191, 36, 0.1); color:#FBBF24;";
+
+                grid.innerHTML += `
+                    <div class="vendor-trust-card animate__animated animate__fadeIn">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+                            <span class="cert-badge" style="${certStyle}"><i class="fa-solid fa-shield-check"></i> ${v.cert}</span>
+                            <div style="color:#FBBF24; font-size:0.8rem;"><i class="fa-solid fa-star"></i> ${v.rating}</div>
+                        </div>
+                        <h3 style="font-size:1.1rem; color:#fff; margin-bottom:0.25rem;">${v.name}</h3>
+                        <p style="font-size:0.75rem; color:var(--clr-primary); margin-bottom:0.5rem;"><i class="fa-solid fa-location-dot"></i> ${v.city}, ${v.area} Region</p>
+                        <p style="font-size:0.8rem; color:var(--clr-text-muted); margin-bottom:1rem; height:40px; overflow:hidden;">${v.desc}</p>
+                        <div class="trust-score-mini">
+                            <span style="font-size:0.65rem; font-weight:800; color:var(--clr-success);">TRUST SCORE ${v.score}</span>
+                            <div class="ts-bar"><div class="ts-fill" style="width:${v.score}%;"></div></div>
+                        </div>
+                        <button class="btn-hire" onclick="location.href='directory.html'">View Profile & Hire</button>
+                    </div>
+                `;
+            });
+        }
+
+        // Initial Render
+        renderVendors(allVendors);
+    </script>
+</body>
+</html>

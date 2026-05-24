@@ -1,0 +1,21 @@
+{
+  "name": "solarbridge-mobile",
+  "version": "1.0.0",
+  "description": "Mobile wrapper for SolarBridge Platform",
+  "main": "main.js",
+  "scripts": {
+    "mobile:init": "npm install @capacitor/core @capacitor/cli && npx cap init SolarBridge com.solarbridge.app --web-dir .",
+    "mobile:add": "npm install @capacitor/android @capacitor/ios && npx cap add android && npx cap add ios",
+    "mobile:sync": "npx cap sync",
+    "mobile:open-android": "npx cap open android",
+    "mobile:open-ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/ios": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1"
+  }
+}

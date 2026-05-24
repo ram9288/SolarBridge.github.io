@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Command Center | SolarBridge Admin</title>
+
+    <!-- Design System & Icons -->
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- UI Animations -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <!-- Leaflet.js for Real Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Chart.js for Telemetry -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Rebuild Utilities & Vacant Space Fillers */
+        .sparkline-svg {
+            width: 100%;
+            height: 40px;
+            margin-top: 10px;
+            stroke: var(--clr-primary);
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+        }
+
+        .mission-clock {
+            padding: 1.25rem;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(0, 0, 0, 0.4));
+            border-radius: 16px;
+            margin-top: 2rem;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .threat-matrix {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 1rem;
+        }
+
+        .threat-cell {
+            aspect-ratio: 1;
+            background: rgba(16, 185, 129, 0.15);
+            border-radius: 4px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .threat-cell:hover {
+            transform: scale(1.1);
+            background: var(--clr-success);
+        }
+
+        .threat-cell.alert {
+            background: rgba(244, 63, 94, 0.3);
+            border-color: var(--clr-danger);
+            animation: pulse-red 1s infinite alternate;
+        }
+
+        /* Module Switching Overlay */
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #loading-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Feature: Dispatch Ticker */
+        .dispatch-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .dispatch-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.75rem;
+        }
+
+        /* FIX: Ensure content fills the second grid row correctly */
+        /* Shared Profile/Settings Modal CSS */
+        /* Admin Toast Feedback */
+        .admin-toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--clr-primary);
+            padding: 1rem 2rem;
+            border-radius: 100px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.9rem;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .psm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(10px);
+            z-index: 9000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .psm-overlay.open {
+            display: flex;
+        }
+
+        .psm-modal {
+            background: rgba(6, 8, 12, 0.98);
+            border: 1px solid var(--clr-primary-glow);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.8);
+            animation: psmIn 0.28s cubic-bezier(.22, 1, .36, 1);
+            position: relative;
+        }
+
+        @keyframes psmIn {
+            from {
+                opacity: 0;
+                transform: translateY(24px) scale(0.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .psm-head {
+            padding: 1.75rem 2rem 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .psm-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .psm-icon.blue {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--clr-primary);
+        }
+
+        .psm-icon.amber {
+            background: rgba(251, 191, 36, 0.15);
+            color: #FBBF24;
+        }
+
+        .psm-icon.green {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--clr-success);
+        }
+
+        .psm-icon.red {
+            background: rgba(244, 63, 94, 0.15);
+            color: var(--clr-danger);
+        }
+
+        .psm-body {
+            padding: 1.5rem 2rem 2rem;
+        }
+
+        .psm-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            color: #F8FAFC;
+            outline: none;
+        }
+
+        .psm-footer {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .psm-btn {
+            flex: 1;
+            padding: 0.8rem;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .psm-btn-primary {
+            background: var(--clr-primary);
+            color: #fff;
+        }
+
+        .psm-btn-danger {
+            background: var(--clr-danger);
+            color: #fff;
+        }
+
+        .latency-widget,
+        .status-badge {
+            cursor: help;
+            transition: all 0.3s ease;
+        }
+
+        .latency-widget:hover,
+        .status-badge:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.2);
+        }
+
+        .main-header {
+            grid-column: 2;
+            grid-row: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            border-bottom: 1px solid var(--glass-border);
+            background: var(--clr-bg-sidebar);
+            z-index: 50;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 1rem;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .user-snippet {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.75rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: var(--transition);
+        }
+
+        .user-snippet:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--clr-primary-glow);
+        }
+
+        .metric-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 1.5rem;
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 140px;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Master Admin Glow Effects */
+        .glow-primary {
+            box-shadow: inset 0 0 30px rgba(59, 130, 246, 0.1);
+            background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.1), transparent 70%), rgba(15, 23, 42, 0.6);
+        }
+
+        .glow-success {
+            box-shadow: inset 0 0 30px rgba(16, 185, 129, 0.1);
+            background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.1), transparent 70%), rgba(15, 23, 42, 0.6);
+        }
+
+        .glow-accent {
+            box-shadow: inset 0 0 30px rgba(6, 182, 212, 0.1);
+            background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.1), transparent 70%), rgba(15, 23, 42, 0.6);
+        }
+
+        .glow-danger {
+            box-shadow: inset 0 0 30px rgba(244, 63, 94, 0.1);
+            background: radial-gradient(circle at top right, rgba(244, 63, 94, 0.15), transparent 70%), rgba(15, 23, 42, 0.8);
+        }
+
+        /* ── Responsiveness Overrides ── */
+        @media (max-width: 1024px) {
+            .app-container {
+                display: flex;
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100% !important;
+                height: auto !important;
+                flex-direction: row !important;
+                padding: 1rem !important;
+                position: sticky;
+                top: 0;
+                z-index: 1000;
+                border-right: none !important;
+                border-bottom: 1px solid var(--glass-border) !important;
+            }
+            .sidebar .brand {
+                margin-bottom: 0 !important;
+            }
+            .sidebar .nav-menu {
+                flex-direction: row !important;
+                margin: 0 1rem !important;
+                overflow-x: auto;
+            }
+            .sidebar .nav-link {
+                white-space: nowrap;
+                margin-bottom: 0 !important;
+            }
+            .sidebar-footer, .mission-clock {
+                display: none !important;
+            }
+            .main-content {
+                grid-column: 1 !important;
+                padding: 1.5rem !important;
+            }
+            .main-header {
+                grid-column: 1 !important;
+                padding: 1rem !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr !important;
+            }
+            .main-header {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .metrics-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .brand-name {
+                display: none;
+            }
+            .threat-matrix {
+                grid-template-columns: repeat(4, 1fr) !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loading-overlay">
+        <div style="text-align: center;">
+            <div class="brand-logo" style="margin: 0 auto 1.5rem; width: 60px; height: 60px;">
+                <i class="fa-solid fa-solar-panel" style="color:#fff; font-size: 1.5rem;"></i>
+            </div>
+            <div
+                style="color: #fff; font-size: 0.9rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 0.5rem;">
+                Secure Neural Link</div>
+            <div style="color: var(--clr-primary); font-size: 0.7rem; font-family: monospace;">Awaiting Handshake
+                Protocols...</div>
+        </div>
+    </div>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+
+            <nav class="nav-group">
+                <div class="nav-label">Platform Oversight</div>
+                <a href="javascript:void(0)" class="nav-link active" onclick="SBAdmin.showModule('overview', this)">
+                    <i class="fa-solid fa-gauge-high"></i> System Overview
+                </a>
+                <a href="javascript:void(0)" class="nav-link" onclick="SBAdmin.showModule('treasury', this)">
+                    <i class="fa-solid fa-coins"></i> Treasury & Tokenomics
+                </a>
+                <a href="javascript:void(0)" class="nav-link" onclick="SBAdmin.showModule('registry', this)">
+                    <i class="fa-solid fa-users-viewfinder"></i> Master Registry & Oversight
+                </a>
+                <a href="javascript:void(0)" class="nav-link" onclick="SBAdmin.showModule('dispatch', this)">
+                    <i class="fa-solid fa-bolt-lightning"></i> Grid Load Balancer
+                </a>
+                <a href="javascript:void(0)" class="nav-link" onclick="SBAdmin.showModule('complaints', this)">
+                    <i class="fa-solid fa-clipboard-check"></i> Complaint Resolution
+                </a>
+
+                <div class="nav-label" id="enterprise-label">SYSTEM LOGS</div>
+                <a href="#" class="nav-link" onclick="SBAdmin.showModule('predictive', this)">
+                    <i class="fa-solid fa-crystal-ball"></i> Predictive Maintenance
+                </a>
+            </nav>
+
+            <div class="mission-clock" style="margin: 0 1rem 1rem;">
+                <div
+                    style="font-size:0.65rem; color:var(--clr-primary); font-weight:800; text-transform:uppercase; margin-bottom:8px; letter-spacing:1px;">
+                    Pune Standard Time</div>
+                <div id="ist-time"
+                    style="font-size:1.5rem; font-weight:800; font-family:'Courier New', monospace; color:#fff;">
+                    00:00:00</div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet" onclick="SBAdmin.openModal('profile')" style="cursor:pointer;">
+                    <div class="user-avatar">
+                        <i class="fa-solid fa-user-shield" style="font-size:1rem; color:#fff;"></i>
+                    </div>
+                    <div style="flex:1; overflow:hidden;">
+                        <div style="font-size:0.85rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
+                            class="admin-name">Admin Peak</div>
+                        <div style="font-size:0.65rem; color:var(--clr-success); font-weight:800;" class="admin-role">
+                            MASTER_DISPATCHER</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content glass-panel"
+            style="padding: 1.5rem 2rem; background: radial-gradient(circle at 50% 50%, #172033 0%, #0F172A 100%); overflow-y: auto; overflow-x: hidden;">
+            <!-- TOP HEADER -->
+            <header class="main-header"
+                style="overflow:visible; display:flex; justify-content:space-between; margin-bottom:2rem; background:transparent; border-bottom:none; padding:0; min-height: 40px; align-items:center;">
+                <div style="display:flex; align-items:center; gap:1.5rem;">
+                    <div style="font-weight:700; color:var(--clr-text-muted); font-size:0.75rem; letter-spacing:1px;">
+                        ADMIN DASHBOARD HUB</div>
+                    <div
+                        style="padding:2px 8px; border-radius:4px; background:rgba(16,185,129,0.1); color:var(--clr-success); font-size:0.6rem; font-weight:800; border:1px solid rgba(16,185,129,0.2); display:flex; align-items:center; gap:5px;">
+                        <span class="pulse" style="width:6px; height:6px; background:var(--clr-success); border-radius:50%;"></span>
+                        ENCRYPTED_SESSION_ACTIVE
+                        <span id="sync-timestamp" style="opacity:0.5; font-weight:400; margin-left:5px;">Just Now</span>
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:25px; margin-left: auto;">
+                    <!-- Latency Widget (Stacked) -->
+                    <div class="latency-widget"
+                        style="display:flex; flex-direction:column; align-items:center; gap:2px; background:none; border:none;">
+                        <i class="fa-solid fa-server" style="color:var(--clr-success); font-size:1.1rem;"></i>
+                        <span id="ping-indicator"
+                            style="color:var(--clr-success); font-size:0.65rem; font-weight:800;">12ms</span>
+                    </div>
+
+                    <div class="notif-wrapper" style="position:relative;">
+                        <span class="notification-bell" onclick="SBAdmin.openModal('notifications')"
+                            style="font-size:1.1rem; color:var(--clr-text-muted); cursor:pointer;">
+                            <i class="fa-solid fa-bell"></i>
+                            <span class="badge"
+                                style="position:absolute; top:-5px; right:-5px; width:12px; height:12px; font-size:0.65rem; border-radius:50%; background:var(--clr-danger); color:#fff; display:flex; align-items:center; justify-content:center;">3</span>
+                        </span>
+                    </div>
+
+                    <div class="status-badge badge-resolved"
+                        style="padding:4px 12px; font-size:0.7rem; background:rgba(16, 185, 129, 0.1);">
+                        <i class="fa-solid fa-circle-check"></i> SYSTEM ONLINE
+                    </div>
+
+                    <button class="btn-override" id="logout-btn" onclick="SBAuth.logout()"
+                        style="background:rgba(255,255,255,0.03); border-color:rgba(255,255,255,0.1); color:var(--clr-text-muted); font-size:0.7rem; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div id="module-overview" class="module-section active">
+                <div id="active-module-content">
+                    <!-- Data dynamically injected by admin-logic.js -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Standard Profile Modal -->
+    <div class="psm-overlay" id="psm-profile">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-user-shield"></i></div>
+                <div><strong style="color:#fff">Master Admin Profile</strong><br><small
+                        style="color:var(--clr-text-muted)">High-level clearance credentials</small></div>
+                <button onclick="SBAdmin.closeModal('profile')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="margin-bottom:1rem;">
+                    <label
+                        style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">Full
+                        Name</label>
+                    <input class="psm-input admin-editable-name" type="text" value="Admin Peak">
+                </div>
+                <div style="margin-bottom:1rem;">
+                    <label
+                        style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">Command
+                        Email</label>
+                    <input class="psm-input" type="email" value="node_peak@solarbridge.in" readonly>
+                </div>
+                <div style="margin-bottom:1.5rem;">
+                    <label
+                        style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">Command
+                        Specialization</label>
+                    <select class="psm-input" id="admin-spec-inp">
+                        <option value="MASTER_DISPATCHER">MASTER_DISPATCHER</option>
+                        <option value="GRID_ORCHESTRATOR">GRID_ORCHESTRATOR</option>
+                        <option value="TREASURY_CHIEF">TREASURY_CHIEF</option>
+                        <option value="QUANTUM_AUDITOR">QUANTUM_AUDITOR</option>
+                    </select>
+                </div>
+                <div style="margin-bottom:1.5rem;">
+                    <label
+                        style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">Quick
+                        Access Control</label>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
+                        <button class="psm-btn"
+                            style="background:rgba(59,130,246,0.15); color:var(--clr-primary); font-size:0.7rem;"
+                            onclick="SBAdmin.openModal('settings')">
+                            <i class="fa-solid fa-sliders"></i> Master Settings
+                        </button>
+                        <button class="psm-btn"
+                            style="background:rgba(251,191,36,0.15); color:#FBBF24; font-size:0.7rem;"
+                            onclick="SBAdmin.openModal('security-keys')">
+                            <i class="fa-solid fa-key"></i> Security Keys
+                        </button>
+                    </div>
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;"
+                        onclick="SBAdmin.closeModal('profile')">Cancel</button>
+                    <button class="psm-btn psm-btn-primary" onclick="saveAdminProfile()">
+                        Apply Credentials
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Master Settings Modal -->
+    <div class="psm-overlay" id="psm-settings">
+        <div class="psm-modal" style="background:#0F172A; border: 1px solid var(--clr-primary);">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-sliders"></i></div>
+                <div><strong style="color:#fff">Master Configuration</strong><br><small
+                        style="color:var(--clr-text-muted)">Global platform variables</small></div>
+                <button onclick="SBAdmin.closeModal('settings')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="margin-bottom:1.5rem;">
+                    <label
+                        style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">Grid
+                        Frequency Sync Threshold (Hz)</label>
+                    <input class="psm-input" type="number" value="50.02" style="background:rgba(0,0,0,0.3);">
+                </div>
+                <div style="margin-bottom:1.5rem;">
+                    <label
+                        style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">AI
+                        Confidence Baseline (%)</label>
+                    <input class="psm-input" type="number" value="85" style="background:rgba(0,0,0,0.3);">
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;"
+                        onclick="SBAdmin.closeModal('settings')">Discard</button>
+                    <button class="psm-btn psm-btn-primary" onclick="SBAdmin.closeModal('settings')">Update
+                        System</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Modal -->
+    <div class="psm-overlay" id="psm-notifications">
+        <div class="psm-modal" style="width: 400px;">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-bell"></i></div>
+                <div><strong style="color:#fff">System Notifications</strong><br><small
+                        style="color:var(--clr-text-muted)">Live administrative alerts</small></div>
+                <button onclick="SBAdmin.closeModal('notifications')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body" style="padding: 0;">
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <div
+                        style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(59,130,246,0.05);">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                            <span
+                                style="color:var(--clr-primary); font-size:0.65rem; font-weight:800; letter-spacing:1px;">CRITICAL_ALERT</span>
+                            <span style="color:var(--clr-text-muted); font-size:0.65rem;">2m ago</span>
+                        </div>
+                        <p style="color:#fff; font-size:0.85rem; margin:0; line-height:1.4;">Grid Frequency anomaly
+                            detected in Pune Sector 7. AI suggesting immediate phase alignment.</p>
+                    </div>
+                    <div style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                            <span
+                                style="color:var(--clr-success); font-size:0.65rem; font-weight:800; letter-spacing:1px;">ONBOARDING</span>
+                            <span style="color:var(--clr-text-muted); font-size:0.65rem;">45m ago</span>
+                        </div>
+                        <p style="color:#fff; font-size:0.85rem; margin:0; line-height:1.4;">New Vendor "EcoWatt Energy"
+                            has submitted GSTIN for verification.</p>
+                    </div>
+                    <div style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                            <span
+                                style="color:var(--clr-warning); font-size:0.65rem; font-weight:800; letter-spacing:1px;">TREASURY</span>
+                            <span style="color:var(--clr-text-muted); font-size:0.65rem;">3h ago</span>
+                        </div>
+                        <p style="color:#fff; font-size:0.85rem; margin:0; line-height:1.4;">Quarterly $SOLAR burn event
+                            scheduled for 00:00 IST. Audit log ready.</p>
+                    </div>
+                </div>
+                <div style="padding: 1.5rem; text-align: center;">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff; width:100%;"
+                        onclick="SBAdmin.closeModal('notifications')">Clear & Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Keys Modal -->
+    <div class="psm-overlay" id="psm-security-keys">
+        <div class="psm-modal" style="width: 380px;">
+            <div class="psm-head">
+                <div class="psm-icon red"><i class="fa-solid fa-key"></i></div>
+                <div><strong style="color:#fff">Quantum Access Keys</strong><br><small
+                        style="color:var(--clr-text-muted)">Cryptographic session management</small></div>
+                <button onclick="SBAdmin.closeModal('security-keys')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <label style="font-size: 0.65rem; color: var(--clr-text-muted); text-transform: uppercase;">Current
+                        Session API Key</label>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                        <input class="psm-input" type="password" value="sb_master_quantum_88x22_secret" readonly
+                            style="font-family: monospace; font-size: 0.8rem; background: transparent; border: none; padding: 0;">
+                        <i class="fa-solid fa-eye" style="color: var(--clr-text-muted); cursor: pointer;"></i>
+                    </div>
+                </div>
+                <p
+                    style="color: var(--clr-danger); font-size: 0.75rem; font-weight: 700; text-align: center; margin-bottom: 1.5rem;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> WARNING: PURGING KEYS WILL TERMINATE ALL ACTIVE
+                    SESSIONS.
+                </p>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;"
+                        onclick="SBAdmin.closeModal('security-keys')">Cancel</button>
+                    <button class="psm-btn psm-btn-danger" onclick="SBAdmin.closeModal('security-keys')">Purge
+                        Keys</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Entity Management Modal -->
+    <div class="psm-overlay" id="psm-entity-mgmt">
+        <div class="psm-modal" style="background:#0F172A; border: 1px solid var(--clr-primary);">
+            <div class="psm-head">
+                <div class="psm-icon blue" id="entity-icon"><i class="fa-solid fa-user-gear"></i></div>
+                <div><strong style="color:#fff" id="entity-title">Entity Management</strong><br><small
+                        style="color:var(--clr-text-muted)" id="entity-subtitle">Platform oversight protocol</small>
+                </div>
+                <button onclick="SBAdmin.closeModal('entity-mgmt')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div id="entity-details" style="margin-bottom:1.5rem; color:#fff; font-size:0.9rem;">
+                    <!-- Dynamically Injected -->
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;"
+                        onclick="SBAdmin.closeModal('entity-mgmt')">Close</button>
+                    <button class="psm-btn psm-btn-primary" onclick="SBAdmin.initiateOverride()">Initiate
+                        Override</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .psm-overlay.open {
+            display: flex;
+        }
+    </style>
+
+    <!-- Infrastructure Layer (Must load first) -->
+    <script src="js/sync-engine.js?v=2.0.1"></script>
+    <script src="js/auth.js?v=2.0.1"></script>
+
+    <!-- Application Logic Layer -->
+    <script src="js/admin-logic.js?v=2.0.1"></script>
+    <script src="js/app.js?v=2.0.1"></script>
+
+    <script>
+        function updateMissionClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-IN', { hour12: false });
+            const clockEl = document.getElementById('ist-time');
+            if (clockEl) clockEl.innerText = timeStr;
+        }
+        setInterval(updateMissionClock, 1000);
+        updateMissionClock();
+
+        function saveAdminProfile() {
+            const newName = document.querySelector('.admin-editable-name').value;
+            const newRole = document.getElementById('admin-spec-inp').value;
+
+            if (!newName) return;
+
+            localStorage.setItem('admin_name', newName);
+            localStorage.setItem('admin_role', newRole);
+
+            document.querySelectorAll('.admin-name').forEach(el => el.textContent = newName);
+            document.querySelectorAll('.admin-role').forEach(el => el.textContent = newRole);
+
+            if (window.SBAdmin) SBAdmin.closeModal('profile');
+        }
+
+        function initAdminProfile() {
+            const savedName = localStorage.getItem('admin_name');
+            const savedRole = localStorage.getItem('admin_role');
+
+            if (savedName) {
+                document.querySelectorAll('.admin-name').forEach(el => el.textContent = savedName);
+                if (document.querySelector('.admin-editable-name')) document.querySelector('.admin-editable-name').value = savedName;
+            }
+            if (savedRole) {
+                document.querySelectorAll('.admin-role').forEach(el => el.textContent = savedRole);
+                if (document.getElementById('admin-spec-inp')) document.getElementById('admin-spec-inp').value = savedRole;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initAdminProfile);
+    </script>
+</body>
+
+</html>

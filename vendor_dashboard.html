@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0B1120">
+    <title>Vendor Intelligence | SolarBridge — India</title>
+    
+    <!-- Design System & Icons -->
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        /* Shared Profile/Settings Modal CSS */
+        .psm-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); z-index: 9000; align-items: center; justify-content: center; padding: 1rem; }
+        .psm-overlay.open { display: flex; }
+        .psm-modal { background: rgba(11, 17, 32, 0.98); border: 1px solid rgba(56,189,248,0.2); border-radius: 20px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: 0 32px 80px rgba(0,0,0,0.8); animation: psmIn 0.28s cubic-bezier(.22,1,.36,1); position: relative; }
+        @keyframes psmIn { from { opacity:0; transform:translateY(24px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+        .psm-head { padding: 1.75rem 2rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; align-items: flex-start; gap: 1rem; }
+        .psm-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+        .psm-icon.blue { background: rgba(56,189,248,0.15); color: #38BDF8; }
+        .psm-icon.amber { background: rgba(251,191,36,0.15); color: #FBBF24; }
+        .psm-icon.green { background: rgba(52,211,153,0.15); color: #34D399; }
+        .psm-body { padding: 1.5rem 2rem 2rem; }
+        .psm-input { width:100%; padding:0.75rem 1rem; background:rgba(30,41,59,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; color:#F8FAFC; outline:none; }
+        .psm-footer { display:flex; gap:0.75rem; margin-top:1.5rem; }
+        .psm-btn { flex:1; padding:0.8rem; border-radius:10px; border:none; font-weight:600; cursor:pointer; }
+        .psm-btn-primary { background:linear-gradient(135deg,#38BDF8,#0284c7); color:#fff; }
+
+        /* Module Switching Overlay */
+        #loading-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px);
+            z-index: 100000; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        #loading-overlay.active { opacity: 1; pointer-events: all; }
+
+        /* Vendor Specific Tweaks */
+        .sparkline-svg { width: 100%; height: 40px; margin-top: 10px; stroke: var(--clr-primary); fill: none; stroke-width: 2; }
+        .mission-clock { padding: 1.25rem; background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), rgba(0,0,0,0.4)); border-radius: 16px; margin-top: 2rem; border: 1px solid rgba(52, 211, 153, 0.2); }
+        
+        .main-header {
+            grid-column: 2; grid-row: 1;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; border-bottom: 1px solid var(--glass-border);
+            background: var(--clr-bg-sidebar); z-index: 50;
+        }
+
+        .revenue-stat {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 1.25rem;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 20px;
+            transition: 0.3s;
+        }
+        .revenue-stat:hover { background: rgba(255,255,255,0.04); border-color: var(--clr-primary); }
+
+        .lead-badge {
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.6rem;
+            font-weight: 800;
+            background: rgba(56,189,248,0.1);
+            color: var(--clr-primary);
+            border: 1px solid rgba(56,189,248,0.2);
+        }
+        .lead-urgent {
+            background: rgba(239, 68, 68, 0.1);
+            color: #EF4444;
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        /* ── Responsiveness Overrides ── */
+        @media (max-width: 1024px) {
+            .app-container {
+                display: flex;
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100% !important;
+                height: auto !important;
+                flex-direction: row !important;
+                padding: 1rem !important;
+                position: sticky;
+                top: 0;
+                z-index: 1000;
+                border-right: none !important;
+                border-bottom: 1px solid var(--glass-border) !important;
+            }
+            .sidebar .brand {
+                margin-bottom: 0 !important;
+            }
+            .sidebar .nav-menu {
+                flex-direction: row !important;
+                margin: 0 1rem !important;
+                overflow-x: auto;
+            }
+            .sidebar .nav-link {
+                white-space: nowrap;
+                margin-bottom: 0 !important;
+            }
+            .sidebar-footer, .mission-clock {
+                display: none !important;
+            }
+            .main-content {
+                grid-column: 1 !important;
+                padding: 1.5rem !important;
+            }
+            .main-header {
+                grid-column: 1 !important;
+                padding: 1rem !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr !important;
+            }
+            #leads-list-container {
+                grid-template-columns: 1fr !important;
+            }
+            .main-header {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 1rem;
+            }
+            .revenue-stat {
+                flex-direction: column;
+                text-align: center;
+                gap: 0.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .metrics-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .brand-name {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Grid Handshake Overlay -->
+        <div id="loading-overlay">
+            <div style="text-align:center;">
+                <div style="width:60px; height:60px; border-radius:50%; border:3px solid rgba(56, 189, 248, 0.1); border-top-color:var(--clr-primary); animation: fa-spin 1s linear infinite; margin:0 auto 1.5rem;"></div>
+                <div style="font-size:0.75rem; color:var(--clr-primary); font-weight:800; letter-spacing:3px; text-transform:uppercase;">Quantum_Handshake</div>
+                <div style="font-size:0.6rem; color:var(--clr-text-muted); margin-top:5px;">Synchronizing Global Grid State...</div>
+            </div>
+        </div>
+        
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+
+            <nav class="nav-group">
+                <div class="nav-label">Core Operations</div>
+                <a href="#" class="nav-link active" onclick="switchVendorModule('dashboard', this)">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="#" class="nav-link" onclick="switchVendorModule('leads', this)">
+                    <i class="fa-solid fa-fire"></i> New Leads
+                    <span id="lead-count-badge" style="margin-left:auto; background:var(--clr-danger); padding:2px 6px; border-radius:4px; font-size:0.6rem;">12</span>
+                </a>
+                <a href="#" class="nav-link" onclick="switchVendorModule('dispatches', this)">
+                    <i class="fa-solid fa-truck-fast"></i> Active Dispatches
+                    <span id="dispatch-count-badge" style="margin-left:auto; background:var(--clr-primary); padding:2px 6px; border-radius:4px; font-size:0.6rem; display:none;">0</span>
+                </a>
+                
+                <div class="nav-label">Business Assets</div>
+                <a href="#" class="nav-link" onclick="switchVendorModule('registration', this)">
+                    <i class="fa-solid fa-id-card-clip"></i> Vendor Registration
+                </a>
+                <a href="#" class="nav-link" onclick="switchVendorModule('audit', this)">
+                    <i class="fa-solid fa-file-shield"></i> Business Audit
+                </a>
+                
+                <div class="nav-label">Unique Tech</div>
+                <a href="#" class="nav-link" onclick="switchVendorModule('inventory', this)">
+                    <i class="fa-solid fa-boxes-stacked"></i> Inventory & Supply
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet" onclick="openPSM('profile')">
+                    <div class="user-avatar" style="background: linear-gradient(135deg, #10B981, #059669); display:grid; place-items:center;">
+                        <i class="fa-solid fa-handshake" style="font-size:0.8rem; color:#fff;"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.85rem; font-weight:700;" class="admin-name">Verified Vendor</div>
+                        <div style="font-size:0.75rem; color:var(--clr-text-muted);" class="admin-role">Premium Channel</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-up" style="font-size:0.7rem; color:var(--clr-text-muted);"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content glass-panel" style="padding: 1.5rem 2rem; background: radial-gradient(circle at 50% 50%, #172033 0%, #0F172A 100%); overflow-y: auto; overflow-x: hidden;">
+            <!-- TOP HEADER -->
+            <header class="main-header" style="overflow:visible; display:flex; justify-content:space-between; margin-bottom:2rem; background:transparent; border-bottom:none; padding:0; min-height: 40px; align-items:center;">
+                <div style="display:flex; align-items:center; gap:1.5rem;">
+                    <div style="font-weight:700; color:var(--clr-text-muted); font-size:0.75rem; letter-spacing:1px;">VENDOR_NODE_PUNE_22</div>
+                    <div style="padding:2px 8px; border-radius:4px; background:rgba(52,211,153,0.1); color:var(--clr-success); font-size:0.6rem; font-weight:800; border:1px solid rgba(52,211,153,0.2); display:flex; align-items:center; gap:5px;">
+                        <span class="pulse" style="width:6px; height:6px; background:var(--clr-success); border-radius:50%;"></span>
+                        MARKET_SYNC_ACTIVE 
+                        <span id="sync-timestamp" style="opacity:0.5; font-weight:400; margin-left:5px;">Just Now</span>
+                    </div>
+                </div>
+                
+                <div style="display:flex; align-items:center; gap:25px;">
+                    <div class="notif-wrapper" style="position:relative;">
+                        <span id="vendor-notif-bell" onclick="toggleVendorNotif()" style="font-size:1.1rem; color:var(--clr-text-muted); cursor:pointer; position:relative; display:inline-block;">
+                            <i class="fa-solid fa-bell"></i>
+                            <span id="vendor-notif-badge" style="position:absolute; top:-5px; right:-5px; width:16px; height:16px; font-size:0.6rem; border-radius:50%; background:var(--clr-danger); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800;">4</span>
+                        </span>
+                        <div id="vendor-notif-panel" style="display:none; position:absolute; top:calc(100% + 12px); right:-20px; width:300px; background:rgba(11,17,32,0.98); border:1px solid rgba(52,211,153,0.2); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.6); z-index:9999; overflow:hidden;">
+                            <div style="padding:1rem 1.25rem; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:center;">
+                                <span style="font-weight:800; font-size:0.9rem; color:#fff;">Vendor Alerts</span>
+                                <button onclick="clearVendorNotif()" style="font-size:0.7rem; color:var(--clr-success); background:none; border:none; cursor:pointer; font-weight:700;">Mark all read</button>
+                            </div>
+                            <div id="vendor-notif-list">
+                                <div style="padding:0.9rem 1.25rem; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; gap:12px; align-items:flex-start; background:rgba(244,63,94,0.05);">
+                                    <div style="width:32px;height:32px;border-radius:8px;background:rgba(244,63,94,0.15);display:grid;place-items:center;flex-shrink:0;"><i class="fa-solid fa-fire" style="color:var(--clr-danger);font-size:0.85rem;"></i></div>
+                                    <div><div style="font-size:0.82rem;font-weight:700;color:#fff;margin-bottom:2px;">12 New Hot Leads</div><div style="font-size:0.75rem;color:var(--clr-text-muted);">Kothrud &amp; Baner sectors — urgent demand</div><div style="font-size:0.7rem;color:var(--clr-success);margin-top:4px;">Just now</div></div>
+                                </div>
+                                <div style="padding:0.9rem 1.25rem; display:flex; gap:12px; align-items:flex-start;">
+                                    <div style="width:32px;height:32px;border-radius:8px;background:rgba(56,189,248,0.1);display:grid;place-items:center;flex-shrink:0;"><i class="fa-solid fa-indian-rupee-sign" style="color:var(--clr-primary);font-size:0.85rem;"></i></div>
+                                    <div><div style="font-size:0.82rem;font-weight:700;color:#fff;margin-bottom:2px;">Payment Received</div><div style="font-size:0.75rem;color:var(--clr-text-muted);">ORD-1192 — ₹4,20,000 cleared</div><div style="font-size:0.7rem;color:var(--clr-primary);margin-top:4px;">1 hour ago</div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="status-badge badge-progress" style="background:rgba(16,185,129,0.1); color:var(--clr-success);">BUSINESS_SECURE</div>
+                    <button onclick="window.SBAuth.logout()" title="Sign Out" style="width:34px;height:34px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.2);color:var(--clr-danger);font-size:0.85rem;border-radius:8px;cursor:pointer;display:grid;place-items:center;transition:all 0.2s;" onmouseover="this.style.background='rgba(244,63,94,0.2)'" onmouseout="this.style.background='rgba(244,63,94,0.08)'">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div id="vendor-module-container">
+                <!-- Dashboard Module -->
+                <div id="mod-dashboard" class="vendor-module">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Business Intelligence</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Real-time market demand and performance analytics</p>
+                        </div>
+                    </div>
+
+                    <style>
+                        .metrics-grid {
+                            display: grid;
+                            grid-template-columns: repeat(4, 1fr);
+                            gap: 1.5rem;
+                            margin-bottom: 2rem;
+                        }
+                        .metric-card {
+                            background: rgba(15, 23, 42, 0.6);
+                            border: 1px solid rgba(255, 255, 255, 0.08);
+                            padding: 1.5rem;
+                            border-radius: 24px;
+                            position: relative;
+                            overflow: hidden;
+                            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+                        }
+                        .metric-card:hover {
+                            transform: translateY(-5px);
+                            border-color: rgba(255, 255, 255, 0.15);
+                        }
+                        /* Internal Glow Effects */
+                        .glow-red { 
+                            box-shadow: inset 0 0 30px rgba(244, 63, 94, 0.1); 
+                            background: radial-gradient(circle at top right, rgba(244, 63, 94, 0.1), transparent 70%), rgba(15, 23, 42, 0.6);
+                        }
+                        .glow-blue { 
+                            box-shadow: inset 0 0 30px rgba(56, 189, 248, 0.1); 
+                            background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.1), transparent 70%), rgba(15, 23, 42, 0.6);
+                        }
+                        .glow-green { 
+                            box-shadow: inset 0 0 30px rgba(16, 185, 129, 0.1); 
+                            background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.1), transparent 70%), rgba(15, 23, 42, 0.6);
+                        }
+                        .glow-amber { 
+                            box-shadow: inset 0 0 30px rgba(251, 191, 36, 0.1); 
+                            background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.1), transparent 70%), rgba(15, 23, 42, 0.6);
+                        }
+                    </style>
+
+                    <div class="metrics-grid">
+                        <!-- Card 1 -->
+                        <div class="metric-card glow-red animate__animated animate__fadeIn">
+                            <div class="metric-header">
+                                <span class="metric-title" style="color:var(--clr-text-muted); font-size:0.8rem; font-weight:700; text-transform:uppercase;">Market Lead Velocity</span>
+                                <span class="trend-up" style="color:var(--clr-danger); font-size:0.7rem; font-weight:800;"><i class="fa-solid fa-fire"></i> HIGH DEMAND</span>
+                            </div>
+                            <div style="margin-top:1rem;">
+                                <span class="metric-value" id="lead-velocity-val" style="font-size:2.2rem; font-weight:800; color:#fff;">0</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="metric-card glow-blue animate__animated animate__fadeIn" style="animation-delay: 0.1s;">
+                            <div class="metric-header">
+                                <span class="metric-title" style="color:var(--clr-text-muted); font-size:0.8rem; font-weight:700; text-transform:uppercase;">Active Bids</span>
+                                <span class="trend-up" style="color:var(--clr-primary); font-size:0.7rem; font-weight:800;"><i class="fa-solid fa-caret-up"></i> +4 NEW</span>
+                            </div>
+                            <div style="margin-top:1rem;">
+                                <span class="metric-value" id="active-bids-val" style="font-size:2.2rem; font-weight:800; color:#fff;">0</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="metric-card glow-green animate__animated animate__fadeIn" style="animation-delay: 0.2s;">
+                            <div class="metric-header">
+                                <span class="metric-title" style="color:var(--clr-text-muted); font-size:0.8rem; font-weight:700; text-transform:uppercase;">Total Revenue</span>
+                                <span class="trend-up" style="color:var(--clr-success); font-size:0.7rem; font-weight:800;"><i class="fa-solid fa-indian-rupee-sign"></i> +12% MoM</span>
+                            </div>
+                            <div style="margin-top:1rem;">
+                                <span class="metric-value" style="font-size:2.2rem; font-weight:800; color:#fff;">₹84L</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="metric-card glow-amber animate__animated animate__fadeIn" style="animation-delay: 0.3s;">
+                            <div class="metric-header">
+                                <span class="metric-title" style="color:var(--clr-text-muted); font-size:0.8rem; font-weight:700; text-transform:uppercase;">Service Rating</span>
+                                <span class="trend-up" style="color:var(--clr-accent); font-size:0.7rem; font-weight:800;"><i class="fa-solid fa-star"></i> TOP RATED</span>
+                            </div>
+                            <div style="margin-top:1rem;">
+                                <span class="metric-value" style="font-size:2.2rem; font-weight:800; color:#fff;">4.9/5.0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:1.5rem; margin-top:1.5rem;">
+                        <div class="glass-panel" style="background:var(--glass-bg); padding:1.5rem; border-radius:24px; border:1px solid var(--glass-border);">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                                <h3 style="font-size:1rem; font-weight:800; color:#fff;">Regional Market Generation</h3>
+                                <div class="status-badge badge-progress">PUNE SECTOR</div>
+                            </div>
+                            <div style="height:320px; position:relative; width:100%;">
+                                <canvas id="energyChart" style="display:block;"></canvas>
+                            </div>
+                        </div>
+                        <div class="glass-panel" style="background:rgba(15, 23, 42, 0.6); padding:1.5rem; border-radius:24px; border:1px solid var(--glass-border); text-align:center;">
+                            <span style="font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:1rem; display:block;">Partner Trust Radar</span>
+                            <div style="width:100%; height:250px;">
+                                <canvas id="trustRadarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- New Leads Module -->
+                <div id="mod-leads" class="vendor-module" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Market Job Board</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Claim leads before they expire</p>
+                        </div>
+                    </div>
+                    <div class="leads-container" id="leads-list-container" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap:1.5rem;">
+                        <!-- Dynamically populated by renderJobBoard() -->
+                    </div>
+                </div>
+
+                <!-- Business Audit Module -->
+                <div id="mod-audit" class="vendor-module" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Corporate Governance & Audit</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Full-spectrum verification of operational, financial, and legal nodes</p>
+                        </div>
+                        <div style="display:flex; gap:12px;">
+                            <button class="psm-btn" style="width:auto; padding:10px 20px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#fff;">
+                                <i class="fa-solid fa-print"></i> Print Report
+                            </button>
+                            <button class="psm-btn psm-btn-primary" style="width:auto; padding:10px 24px;">
+                                <i class="fa-solid fa-shield-halved"></i> Request Re-Audit
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:1.5rem; margin-bottom:2.5rem;">
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); background:linear-gradient(135deg, rgba(16, 185, 129, 0.1), transparent);">
+                            <div style="font-size:0.7rem; color:var(--clr-success); font-weight:800; margin-bottom:10px; letter-spacing:1px;">COMPLIANCE_INDEX</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#fff;">98.4%</div>
+                            <div style="font-size:0.65rem; color:var(--clr-text-muted); margin-top:5px;">Top 2% of Regional Vendors</div>
+                        </div>
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); background:linear-gradient(135deg, rgba(56, 189, 248, 0.1), transparent);">
+                            <div style="font-size:0.7rem; color:var(--clr-primary); font-weight:800; margin-bottom:10px; letter-spacing:1px;">FINANCIAL_RISK</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#fff;">LOW</div>
+                            <div style="font-size:0.65rem; color:var(--clr-text-muted); margin-top:5px;">Debt-to-Equity: 0.12</div>
+                        </div>
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); background:linear-gradient(135deg, rgba(251, 191, 36, 0.1), transparent);">
+                            <div style="font-size:0.7rem; color:var(--clr-accent); font-weight:800; margin-bottom:10px; letter-spacing:1px;">OPERATIONAL_ERRORS</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#fff;">0.02%</div>
+                            <div style="font-size:0.65rem; color:var(--clr-text-muted); margin-top:5px;">Last 1,000 Service Orders</div>
+                        </div>
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); background:linear-gradient(135deg, rgba(244, 63, 94, 0.1), transparent);">
+                            <div style="font-size:0.7rem; color:var(--clr-danger); font-weight:800; margin-bottom:10px; letter-spacing:1px;">PENDING_ACTIONS</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#fff;">02</div>
+                            <div style="font-size:0.65rem; color:var(--clr-text-muted); margin-top:5px;">Document Renewals Required</div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:1.5rem;">
+                        <!-- Detailed Audit Log -->
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:24px; border:1px solid var(--glass-border); background:rgba(15, 23, 42, 0.4);">
+                            <h3 style="color:#fff; margin-bottom:1.5rem; font-size:1.1rem; display:flex; align-items:center; gap:10px;">
+                                <i class="fa-solid fa-list-check" style="color:var(--clr-primary);"></i> 
+                                Comprehensive Audit Ledger
+                            </h3>
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+                                    <thead>
+                                        <tr style="text-align:left; border-bottom:1px solid rgba(255,255,255,0.05);">
+                                            <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">AUDIT_ID</th>
+                                            <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">CATEGORY</th>
+                                            <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">STATUS</th>
+                                            <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">REMARK</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody style="color:#fff;">
+                                        <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                            <td style="padding:12px; font-family:monospace;">#SB-AUD-2024-001</td>
+                                            <td style="padding:12px;">Tax Compliance (GST)</td>
+                                            <td style="padding:12px;"><span style="color:var(--clr-success); font-weight:800;">PASS</span></td>
+                                            <td style="padding:12px; color:var(--clr-text-muted);">Quarterly returns verified</td>
+                                        </tr>
+                                        <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                            <td style="padding:12px; font-family:monospace;">#SB-AUD-2024-002</td>
+                                            <td style="padding:12px;">Field Tech Safety</td>
+                                            <td style="padding:12px;"><span style="color:var(--clr-success); font-weight:800;">PASS</span></td>
+                                            <td style="padding:12px; color:var(--clr-text-muted);">PPE Kits & Insurance valid</td>
+                                        </tr>
+                                        <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                            <td style="padding:12px; font-family:monospace;">#SB-AUD-2024-003</td>
+                                            <td style="padding:12px;">Revenue Integrity</td>
+                                            <td style="padding:12px;"><span style="color:var(--clr-primary); font-weight:800;">PENDING</span></td>
+                                            <td style="padding:12px; color:var(--clr-text-muted);">Awaiting bank reconciliation</td>
+                                        </tr>
+                                        <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                            <td style="padding:12px; font-family:monospace;">#SB-AUD-2024-004</td>
+                                            <td style="padding:12px;">Customer SLA</td>
+                                            <td style="padding:12px;"><span style="color:var(--clr-success); font-weight:800;">PASS</span></td>
+                                            <td style="padding:12px; color:var(--clr-text-muted);">98% resolution in < 24h</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Regulatory Documents -->
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:24px; border:1px solid var(--glass-border); background:rgba(15, 23, 42, 0.4);">
+                            <h3 style="color:#fff; margin-bottom:1.5rem; font-size:1.1rem;">Document Vault</h3>
+                            <div style="display:grid; gap:12px;">
+                                <div style="padding:12px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; gap:12px;">
+                                    <i class="fa-solid fa-file-pdf" style="color:var(--clr-danger); font-size:1.2rem;"></i>
+                                    <div style="flex:1;">
+                                        <div style="font-weight:700; font-size:0.8rem; color:#fff;">GST_CERT_2024.pdf</div>
+                                        <div style="font-size:0.65rem; color:var(--clr-success);">VERIFIED • ACTIVE</div>
+                                    </div>
+                                    <i class="fa-solid fa-download" style="color:var(--clr-text-muted); cursor:pointer;"></i>
+                                </div>
+                                <div style="padding:12px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; gap:12px;">
+                                    <i class="fa-solid fa-file-pdf" style="color:var(--clr-danger); font-size:1.2rem;"></i>
+                                    <div style="flex:1;">
+                                        <div style="font-weight:700; font-size:0.8rem; color:#fff;">TRADE_LICENSE.pdf</div>
+                                        <div style="font-size:0.65rem; color:var(--clr-accent);">EXPIRING_IN_30_DAYS</div>
+                                    </div>
+                                    <i class="fa-solid fa-download" style="color:var(--clr-text-muted); cursor:pointer;"></i>
+                                </div>
+                                <div style="padding:12px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; gap:12px;">
+                                    <i class="fa-solid fa-file-invoice" style="color:var(--clr-primary); font-size:1.2rem;"></i>
+                                    <div style="flex:1;">
+                                        <div style="font-weight:700; font-size:0.8rem; color:#fff;">ISO_9001_SERVICE.pdf</div>
+                                        <div style="font-size:0.65rem; color:var(--clr-success);">VERIFIED • ACTIVE</div>
+                                    </div>
+                                    <i class="fa-solid fa-download" style="color:var(--clr-text-muted); cursor:pointer;"></i>
+                                </div>
+                            </div>
+                            <button class="psm-btn" style="width:100%; margin-top:1.5rem; font-size:0.8rem; background:rgba(56,189,248,0.1); color:var(--clr-primary); border:1px solid rgba(56,189,248,0.2);">
+                                Upload New Document
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inventory & Supply Module -->
+                <div id="mod-inventory" class="vendor-module" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Inventory & Supply Chain</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Hardware stock levels and procurement status</p>
+                        </div>
+                        <button class="psm-btn psm-btn-primary" style="width:auto; padding:10px 24px;" onclick="openPSM('order-stock')">
+                            <i class="fa-solid fa-cart-plus"></i> Order Stock
+                        </button>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:1.5rem; margin-bottom:2.5rem;">
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); text-align:center;">
+                            <div style="font-size:0.7rem; color:var(--clr-text-muted); font-weight:700; margin-bottom:10px;">PV PANELS</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#fff;">142</div>
+                            <div style="font-size:0.65rem; color:var(--clr-success); margin-top:5px;">In Stock</div>
+                        </div>
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); text-align:center;">
+                            <div style="font-size:0.7rem; color:var(--clr-text-muted); font-weight:700; margin-bottom:10px;">INVERTERS</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#F43F5E;">04</div>
+                            <div style="font-size:0.65rem; color:var(--clr-danger); font-weight:800; margin-top:5px;">LOW STOCK</div>
+                        </div>
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); text-align:center;">
+                            <div style="font-size:0.7rem; color:var(--clr-text-muted); font-weight:700; margin-bottom:10px;">BATTERY KITS</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#fff;">28</div>
+                            <div style="font-size:0.65rem; color:var(--clr-text-muted); margin-top:5px;">Standard SKU</div>
+                        </div>
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); text-align:center;">
+                            <div style="font-size:0.7rem; color:var(--clr-text-muted); font-weight:700; margin-bottom:10px;">STRUCTURAL</div>
+                            <div style="font-size:1.8rem; font-weight:800; color:#fff;">OK</div>
+                            <div style="font-size:0.65rem; color:var(--clr-success); margin-top:5px;">Sufficient</div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel" style="padding:2rem; border-radius:24px; border:1px solid var(--glass-border); background:rgba(15, 23, 42, 0.4);">
+                        <h3 style="color:#fff; margin-bottom:1.5rem; font-size:1.1rem; display:flex; align-items:center; gap:10px;">
+                            <i class="fa-solid fa-boxes-stacked" style="color:var(--clr-primary);"></i> 
+                            Warehouse Stock Ledger
+                        </h3>
+                        <div style="overflow-x:auto;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+                                <thead>
+                                    <tr style="text-align:left; border-bottom:1px solid rgba(255,255,255,0.05);">
+                                        <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">ITEM_SKU</th>
+                                        <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">CATEGORY</th>
+                                        <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">STOCK_LEVEL</th>
+                                        <th style="padding:12px; color:var(--clr-text-muted); font-weight:700;">LAST_UPDATE</th>
+                                    </tr>
+                                </thead>
+                                <tbody style="color:#fff;">
+                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                        <td style="padding:12px; font-family:monospace;">SB-PV-550W-MONO</td>
+                                        <td style="padding:12px;">Mono-PERC Panels</td>
+                                        <td style="padding:12px;">85 units</td>
+                                        <td style="padding:12px; color:var(--clr-text-muted);">2h ago</td>
+                                    </tr>
+                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                        <td style="padding:12px; font-family:monospace;">SB-INV-5KW-HYB</td>
+                                        <td style="padding:12px;">Hybrid Inverters</td>
+                                        <td style="padding:12px;"><span style="color:var(--clr-danger); font-weight:800;">02 units</span></td>
+                                        <td style="padding:12px; color:var(--clr-text-muted);">Just now</td>
+                                    </tr>
+                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                        <td style="padding:12px; font-family:monospace;">SB-BAT-100AH-LI</td>
+                                        <td style="padding:12px;">Lithium Battery</td>
+                                        <td style="padding:12px;">12 units</td>
+                                        <td style="padding:12px; color:var(--clr-text-muted);">1d ago</td>
+                                    </tr>
+                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.02);">
+                                        <td style="padding:12px; font-family:monospace;">SB-MT-GLV-ADJ</td>
+                                        <td style="padding:12px;">Mounting Hardware</td>
+                                        <td style="padding:12px;">340 sets</td>
+                                        <td style="padding:12px; color:var(--clr-text-muted);">3h ago</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Dispatches Module -->
+                <div id="mod-dispatches" class="vendor-module" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Active Dispatches</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Manage and assign technicians to claimed jobs</p>
+                        </div>
+                    </div>
+                    <div id="dispatches-container" style="display:grid; gap:1.5rem;">
+                        <div style="padding:3rem; text-align:center; color:var(--clr-text-muted); border:2px dashed rgba(255,255,255,0.05); border-radius:20px;">
+                            <i class="fa-solid fa-truck-ramp-box" style="font-size:3rem; margin-bottom:1rem; opacity:0.3;"></i>
+                            <p>No active jobs. Claim leads from the Job Board to start dispatches.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vendor Registration Module -->
+                <div id="mod-registration" class="vendor-module" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Business Registration</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Manage your official registry listing</p>
+                        </div>
+                    </div>
+                    <div class="glass-panel" style="padding:2.5rem; border-radius:24px; border:1px solid var(--glass-border); max-width:800px;">
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; margin-bottom:2rem;">
+                            <div>
+                                <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.8rem; font-weight:700;">Company Entity Name</label>
+                                <input type="text" class="psm-input" placeholder="SolarGen Solutions India">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.8rem; font-weight:700;">GSTIN / Registration Number</label>
+                                <input type="text" class="psm-input" placeholder="27AAACZ1234A1Z1">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.8rem; font-weight:700;">Year Established</label>
+                                <input type="number" class="psm-input" value="2018">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.8rem; font-weight:700;">Workforce Size</label>
+                                <select class="psm-input">
+                                    <option>1-10 Operators</option>
+                                    <option selected>11-50 Operators</option>
+                                    <option>50+ Operators</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="margin-bottom:2rem;">
+                            <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.8rem; font-weight:700;">Certifications Upload</label>
+                            <div style="border:2px dashed rgba(255,255,255,0.1); border-radius:12px; padding:2rem; text-align:center;">
+                                <i class="fa-solid fa-cloud-arrow-up" style="font-size:2rem; color:var(--clr-primary); margin-bottom:1rem;"></i>
+                                <p style="font-size:0.8rem; color:var(--clr-text-muted);">Drop your ISO or MNRE certificates here</p>
+                            </div>
+                        </div>
+                        <button class="psm-btn psm-btn-primary" style="width:200px;">Submit for Verification</button>
+                    </div>
+                </div>
+
+                <!-- Unique Smart Bid Module -->
+                <div id="mod-unique" class="vendor-module" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Smart Bid Engine</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">AI-assisted automated lead bidding control</p>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <span style="font-size:0.8rem; color:#fff;">Status:</span>
+                            <span style="color:var(--clr-success); font-weight:800; font-size:0.8rem;">AUTOPILOT_ON</span>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:1.5rem;">
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border);">
+                            <h3 style="color:#fff; font-size:1.1rem; margin-bottom:1.5rem;">Bidding Parameters</h3>
+                            <div style="margin-bottom:1.5rem;">
+                                <label style="display:block; font-size:0.8rem; color:var(--clr-text-muted); margin-bottom:10px;">Maximum Bid Amount (Per Lead)</label>
+                                <input type="range" min="100" max="5000" value="1200" style="width:100%; accent-color:var(--clr-primary);">
+                                <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#fff; margin-top:5px;"><span>₹100</span><span>₹5000</span></div>
+                            </div>
+                            <div style="margin-bottom:1.5rem;">
+                                <label style="display:block; font-size:0.8rem; color:var(--clr-text-muted); margin-bottom:10px;">Target Lead ROI %</label>
+                                <input type="number" class="psm-input" value="25">
+                            </div>
+                            <button class="psm-btn psm-btn-primary" style="width:100%;">Optimize Engine</button>
+                        </div>
+                        <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); background:rgba(0,0,0,0.2);">
+                            <h3 style="color:#fff; font-size:1.1rem; margin-bottom:1rem;">Live Bid Stream</h3>
+                            <div style="display:flex; flex-direction:column; gap:10px;">
+                                <div style="padding:10px; border-radius:8px; background:rgba(52,211,153,0.05); border-left:4px solid var(--clr-success); display:flex; justify-content:space-between;">
+                                    <span style="font-size:0.8rem; color:#fff;">Bid Placed: Kothrud Residential</span>
+                                    <span style="font-size:0.8rem; color:var(--clr-success); font-weight:700;">WINNER</span>
+                                </div>
+                                <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border-left:4px solid var(--clr-text-muted); display:flex; justify-content:space-between;">
+                                    <span style="font-size:0.8rem; color:var(--clr-text-muted);">Bid Placed: Baner Commercial</span>
+                                    <span style="font-size:0.8rem; color:var(--clr-text-muted);">OUTBID</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="psm-overlay" id="psm-profile">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon green"><i class="fa-solid fa-handshake"></i></div>
+                <div><strong style="color:#fff; font-size:1.1rem;">Vendor Profile</strong><br><small style="color:var(--clr-text-muted)">Update your partner account details</small></div>
+                <button onclick="closePSM('profile')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Company / Partner Name</label>
+                    <input class="psm-input vendor-name-input" id="vendor-name-input" type="text" placeholder="SolarGen Solutions India">
+                </div>
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Email Address</label>
+                    <input class="psm-input" id="vendor-email-input" type="email" placeholder="vendor@solarbridge.in">
+                </div>
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Phone Number</label>
+                    <input class="psm-input" id="vendor-phone-input" type="tel" placeholder="+91 98765 43210">
+                </div>
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Service Region</label>
+                    <input class="psm-input" id="vendor-region-input" type="text" placeholder="Pune, Maharashtra">
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;" onclick="closePSM('profile')">Cancel</button>
+                    <button class="psm-btn psm-btn-primary" id="vendor-save-btn" onclick="saveVendorProfile()">Save Profile</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="psm-overlay" id="psm-settings">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon green"><i class="fa-solid fa-gear"></i></div>
+                <div><strong style="color:#fff">Market Preferences</strong><br><small style="color:var(--clr-text-muted)">Configure demand alerts</small></div>
+                <button onclick="closePSM('settings')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">Lead Notification Threshold (₹)</label>
+                    <input class="psm-input" type="number" value="50000">
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;" onclick="closePSM('settings')">Cancel</button>
+                    <button class="psm-btn psm-btn-primary" onclick="closePSM('settings')">Save Preferences</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Stock Modal -->
+    <div class="psm-overlay" id="psm-order-stock">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon green"><i class="fa-solid fa-cart-plus"></i></div>
+                <div><strong style="color:#fff; font-size:1.1rem;">Hardware Procurement</strong><br><small style="color:var(--clr-text-muted)">Order hardware for warehouse replenishment</small></div>
+                <button onclick="closePSM('order-stock')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="display:grid; gap:15px;">
+                    <div>
+                        <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); margin-bottom:5px;">Select Hardware Category</label>
+                        <select id="order-cat" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#fff; cursor:pointer;">
+                            <option>Mono-PERC PV Panels</option>
+                            <option>Hybrid Inverters</option>
+                            <option>Li-ion Battery Packs</option>
+                            <option>Mounting Hardware</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); margin-bottom:5px;">Quantity</label>
+                        <input type="number" id="order-qty" value="10" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#fff;">
+                    </div>
+                    <button class="psm-btn psm-btn-primary" onclick="confirmStockOrder()">Confirm Order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign Technician Modal -->
+    <div class="psm-overlay" id="psm-assign-tech">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-user-plus"></i></div>
+                <div><strong style="color:#fff; font-size:1.1rem;">Assign Field Technician</strong><br><small style="color:var(--clr-text-muted)">Select a verified expert for this job</small></div>
+                <button onclick="closePSM('assign-tech')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <input type="hidden" id="current-assign-job-id">
+                <div style="display:grid; gap:10px;" id="tech-selection-list">
+                    <!-- Tech Item 1 -->
+                    <div class="glass-panel tech-opt" onclick="confirmAssignment('Amit Verma', '98XXX XXXXX')" style="padding:1rem; border-radius:12px; cursor:pointer; border:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; gap:15px; transition:0.2s;">
+                        <div style="width:40px; height:40px; border-radius:50%; background:var(--clr-primary); display:grid; place-items:center; font-weight:800; color:#fff;">AV</div>
+                        <div style="flex:1;">
+                            <div style="font-weight:700; color:#fff; font-size:0.9rem;">Amit Verma</div>
+                            <div style="font-size:0.75rem; color:var(--clr-success); font-weight:700;">AVAILABLE • 4.8★</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:var(--clr-text-muted);"></i>
+                    </div>
+                    <!-- Tech Item 2 -->
+                    <div class="glass-panel tech-opt" onclick="confirmAssignment('Sandeep Patil', '97XXX XXXXX')" style="padding:1rem; border-radius:12px; cursor:pointer; border:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; gap:15px; transition:0.2s;">
+                        <div style="width:40px; height:40px; border-radius:50%; background:var(--clr-accent); display:grid; place-items:center; font-weight:800; color:#fff;">SP</div>
+                        <div style="flex:1;">
+                            <div style="font-weight:700; color:#fff; font-size:0.9rem;">Sandeep Patil</div>
+                            <div style="font-size:0.75rem; color:var(--clr-success); font-weight:700;">AVAILABLE • 4.5★</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:var(--clr-text-muted);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="psm-overlay" id="psm-live-track">
+        <div class="psm-modal" style="max-width:800px;">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-map-location-dot"></i></div>
+                <div><strong style="color:#fff; font-size:1.1rem;">Live Technician Tracking</strong><br><small id="tracking-tech-name" style="color:var(--clr-text-muted)">Tracking Amit Verma...</small></div>
+                <button onclick="closePSM('live-track')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body" style="padding:0;">
+                <div id="live-map" style="height:450px; width:100%; background:#0f172a;"></div>
+                <div style="padding:1rem 2rem; background:rgba(30,41,59,0.9); display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div class="pulse-icon" style="width:10px; height:10px; background:#34D399; border-radius:50%; box-shadow:0 0 10px #34D399;"></div>
+                        <span style="font-size:0.85rem; color:#fff; font-weight:700;">GPS_SIGNAL_STRONG</span>
+                    </div>
+                    <div style="text-align:right;">
+                        <div id="tracking-eta" style="font-size:0.9rem; font-weight:800; color:var(--clr-primary);">ETA: 12 mins</div>
+                        <div style="font-size:0.7rem; color:var(--clr-text-muted);">Current Speed: 24 km/h</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast UI -->
+    <div id="sb-toast" style="display:none; position:fixed; bottom:2rem; left:50%; transform:translateX(-50%); background:rgba(11,17,32,0.95); border:1px solid var(--clr-primary); padding:1rem 2rem; border-radius:12px; color:#fff; z-index:10000; align-items:center; gap:12px; box-shadow:0 20px 50px rgba(0,0,0,0.5); animation: toastUp 0.3s ease;">
+        <i class="fa-solid fa-circle-check" style="color:var(--clr-primary);"></i>
+        <span id="sb-toast-msg">Action Successful</span>
+    </div>
+    <style>
+        @keyframes toastUp { from { bottom:-50px; opacity:0; } to { bottom:2rem; opacity:1; } }
+        .count-pulse { animation: countPulse 0.4s ease; }
+        @keyframes countPulse { 0% { transform: scale(1); } 50% { transform: scale(1.3); color: var(--clr-primary); } 100% { transform: scale(1); } }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/sync-engine.js"></script>
+    <script src="js/auth.js?v=4"></script>
+    <script>
+        let trackingInterval;
+        function updateIST() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-IN', { hour12: false });
+            const clockEl = document.getElementById('ist-time');
+            if (clockEl) clockEl.innerText = timeStr;
+        }
+        setInterval(updateIST, 1000);
+        updateIST();
+
+        function openPSM(id) { document.getElementById('psm-'+id).classList.add('open'); }
+        function closePSM(id) { document.getElementById('psm-'+id).classList.remove('open'); }
+
+        function showToast(msg) {
+            const toast = document.getElementById('sb-toast');
+            document.getElementById('sb-toast-msg').textContent = msg;
+            toast.style.display = 'flex';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+
+        // Notification panel
+        function toggleVendorNotif() {
+            const p = document.getElementById('vendor-notif-panel');
+            p.style.display = p.style.display === 'block' ? 'none' : 'block';
+        }
+        function clearVendorNotif() {
+            document.getElementById('vendor-notif-list').innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--clr-text-muted);font-size:0.85rem;"><i class="fa-solid fa-check-circle" style="color:var(--clr-success);font-size:1.5rem;display:block;margin-bottom:0.5rem;"></i>All caught up!</div>';
+            const b = document.getElementById('vendor-notif-badge'); if (b) b.style.display='none';
+        }
+        document.addEventListener('click', function(e) {
+            const bell = document.getElementById('vendor-notif-bell');
+            const panel = document.getElementById('vendor-notif-panel');
+            if (panel && bell && !bell.contains(e.target) && !panel.contains(e.target)) panel.style.display='none';
+        });
+
+        // Save vendor profile to localStorage & sessionStorage
+        function saveVendorProfile() {
+            const name   = document.getElementById('vendor-name-input').value;
+            const email  = document.getElementById('vendor-email-input').value;
+            const phone  = document.getElementById('vendor-phone-input').value;
+            const region = document.getElementById('vendor-region-input').value;
+            const user = JSON.parse(sessionStorage.getItem('sb_user') || localStorage.getItem('sb_user') || '{}');
+            user.full_name = name; user.email = email; user.phone = phone; user.region = region;
+            localStorage.setItem('sb_user', JSON.stringify(user));
+            sessionStorage.setItem('sb_user', JSON.stringify(user));
+            document.querySelectorAll('.admin-name').forEach(el => el.textContent = name);
+            const btn = document.getElementById('vendor-save-btn');
+            btn.textContent = 'Saved!';
+            btn.style.background = 'var(--clr-success)';
+            setTimeout(() => { btn.textContent = 'Save Profile'; btn.style.background = ''; closePSM('profile'); }, 1500);
+        }
+
+        // Load profile data into modal
+        function loadVendorProfile() {
+            const user = JSON.parse(sessionStorage.getItem('sb_user') || localStorage.getItem('sb_user') || '{}');
+            if (user.full_name) {
+                document.querySelectorAll('.admin-name').forEach(el => el.textContent = user.full_name);
+                const ni = document.getElementById('vendor-name-input'); if(ni) ni.value = user.full_name;
+            }
+            const ei = document.getElementById('vendor-email-input'); if(ei && user.email) ei.value = user.email;
+            const pi = document.getElementById('vendor-phone-input'); if(pi && user.phone) pi.value = user.phone;
+            const ri = document.getElementById('vendor-region-input'); if(ri && user.region) ri.value = user.region;
+        }
+
+        async function switchVendorModule(modId, el) {
+            // 1. Show Handshake
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.classList.add('active');
+
+            // 2. Simulated Latency (Neural Sync)
+            await new Promise(r => setTimeout(r, 600));
+
+            // 3. Update Sidebar
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            if (el) el.classList.add('active');
+
+            // 4. Update Modules
+            document.querySelectorAll('.vendor-module').forEach(mod => mod.style.display = 'none');
+            const targetMod = document.getElementById('mod-' + modId);
+            if (targetMod) {
+                targetMod.style.display = 'block';
+                targetMod.classList.add('animate__animated', 'animate__fadeIn');
+            }
+
+            // 5. Module Specific Rendering
+            if (modId === 'leads') renderJobBoard();
+            if (modId === 'dispatches') renderDispatches();
+            if (modId === 'dashboard') {
+                renderDashboardLeads();
+                if (typeof initVendorCharts === 'function') initVendorCharts();
+            }
+
+            // 6. Hide Handshake
+            if (overlay) overlay.classList.remove('active');
+        }
+
+        // Business Logic
+        function refreshMetricCounts() {
+            // Update Lead Velocity (Count of available leads)
+            const syncState = window.SBSync ? window.SBSync.getState() : { tickets: [] };
+            const openTicketsCount = syncState.tickets.filter(t => t.status === 'OPEN').length;
+
+            const velocityVal = document.getElementById('lead-velocity-val');
+            const leadBadge = document.getElementById('lead-count-badge');
+            
+            const countStr = openTicketsCount.toString().padStart(2, '0');
+            
+            if (velocityVal) {
+                if (velocityVal.textContent !== countStr) {
+                    velocityVal.textContent = countStr;
+                    velocityVal.classList.remove('count-pulse');
+                    void velocityVal.offsetWidth; 
+                    velocityVal.classList.add('count-pulse');
+                }
+            }
+            
+            if (leadBadge) {
+                leadBadge.textContent = openTicketsCount;
+                leadBadge.style.display = openTicketsCount > 0 ? 'inline-block' : 'none';
+            }
+
+            // Update Active Bids (Count of claimed/active jobs)
+            const bidsVal = document.getElementById('active-bids-val');
+            if (bidsVal) {
+                const newVal = activeJobs.length.toString().padStart(2, '0');
+                if (bidsVal.textContent !== newVal) {
+                    bidsVal.textContent = newVal;
+                    bidsVal.classList.remove('count-pulse');
+                    void bidsVal.offsetWidth; 
+                    bidsVal.classList.add('count-pulse');
+                }
+            }
+        }
+
+        const activeJobs = [];
+
+        async function claimLead(id, name) {
+            const leadEl = document.getElementById(id);
+            if (!leadEl) return;
+            
+            // Connect to Global Handshake
+            if (window.SBSync) {
+                const user = window.SBAuth.getUser();
+                // Extract only numbers from ID (e.g. "lead-SID-901" -> "901")
+                const ticketId = id.match(/\d+/)[0];
+                await window.SBSync.assignTech(ticketId, user.full_name);
+                console.log("SBSync: Lead Claimed.", { ticketId });
+            }
+
+            // Do not remove or fade the lead card; keep it persistently visible and re-render as ACCEPTED
+            if (window.SBSync) {
+                window.SBSync.syncData().then(() => {
+                    refreshMetricCounts();
+                    renderJobBoard();
+                    renderDispatches();
+                    showToast(`Lead Claimed: ${name}`);
+                });
+            }
+        }
+
+        function openAssignTech(jobId) {
+            document.getElementById('current-assign-job-id').value = jobId;
+            openPSM('assign-tech');
+        }
+
+        function confirmAssignment(techName, phone) {
+            const jobId = document.getElementById('current-assign-job-id').value;
+            const job = activeJobs.find(j => j.id === jobId);
+            
+            if (job) {
+                job.status = 'DISPATCHED';
+                job.tech = techName;
+                
+                // Connect to Global Handshake
+                if (window.SBSync) {
+                    const ticketId = String(jobId).match(/\d+/)[0]; 
+                    window.SBSync.assignTech(ticketId, null, techName).then(() => {
+                        console.log("SBSync: Tech Allocated.", { ticketId, techName });
+                        window.SBSync.syncData().then(() => {
+                            closePSM('assign-tech');
+                            renderDispatches();
+                            refreshMetricCounts();
+                            showToast(`Technician ${techName} dispatched to site.`);
+                        });
+                    });
+                } else {
+                    closePSM('assign-tech');
+                    renderDispatches();
+                    refreshMetricCounts();
+                    showToast(`Technician ${techName} dispatched to site.`);
+                }
+            }
+        }
+
+        function confirmStockOrder() {
+            const cat = document.getElementById('order-cat').value;
+            const qty = document.getElementById('order-qty').value;
+            
+            closePSM('order-stock');
+            showToast(`Procurement Order Placed: ${qty} units of ${cat}`);
+            
+            // In a real app, this would trigger an API call to update inventory
+        }
+
+        function updateDispatchBadge() {
+            const badge = document.getElementById('dispatch-count-badge');
+            if (activeJobs.length > 0) {
+                badge.textContent = activeJobs.length;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function renderJobBoard() {
+            const container = document.getElementById('leads-list-container');
+            if (!container) return;
+            const syncState = window.SBSync ? window.SBSync.getState() : { tickets: [] };
+            const currentVendor = window.SBAuth ? window.SBAuth.getUser().full_name : 'SolarBridge Vendor';
+            
+            // Show both OPEN leads and leads claimed by THIS vendor
+            const showTickets = syncState.tickets.filter(t => t.status === 'OPEN' || (t.vendorName === currentVendor && ['ASSIGNED', 'DISPATCHED', 'IN_PROGRESS', 'EN_ROUTE', 'RESOLVED'].includes(t.status)));
+            
+            if (showTickets.length === 0) {
+                container.innerHTML = `<div style="padding:3rem; text-align:center; color:var(--clr-text-muted); border:2px dashed rgba(255,255,255,0.05); border-radius:20px; grid-column: 1 / -1;"><p>No active leads on the Job Board right now. Check back later.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = showTickets.map(t => {
+                const isClaimed = t.status !== 'OPEN';
+                return `
+                    <div class="glass-panel animate-up" id="lead-${t.id.replace('SID-', '')}" style="padding:1.5rem; border-radius:20px; border:1px solid ${isClaimed ? 'var(--clr-success)' : 'var(--glass-border)'}; background:${isClaimed ? 'rgba(16,185,129,0.05)' : 'rgba(30,41,59,0.4)'};">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+                            <span class="lead-badge ${isClaimed ? 'lead-success' : 'lead-urgent'}" style="background:${isClaimed ? 'rgba(16,185,129,0.2)' : ''}; color:${isClaimed ? 'var(--clr-success)' : ''};">${isClaimed ? 'ACCEPTED' : 'NEW'}</span>
+                            <span style="font-size:0.7rem; color:var(--clr-text-muted);">${isClaimed ? 'Claimed' : 'Just now'}</span>
+                        </div>
+                        <h3 style="color:#fff; margin-bottom:0.5rem;">${t.type || 'Service'} Request</h3>
+                        <p style="font-size:0.85rem; color:var(--clr-text-muted); margin-bottom:1rem;"><i class="fa-solid fa-location-dot"></i> Requested by: ${t.userName && t.userName !== 'null' ? t.userName : 'Consumer Node'}</p>
+                        <p style="font-size:0.8rem; color:var(--clr-text-muted); margin-bottom:1rem; min-height:40px;">${t.details || 'No additional details provided.'}</p>
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.05);">
+                            ${isClaimed ? `
+                                <span style="font-weight:800; color:var(--clr-success);"><i class="fa-solid fa-circle-check"></i> Accepted Lead</span>
+                                <span style="font-size:0.8rem; color:var(--clr-text-muted);">Status: ${t.status}</span>
+                            ` : `
+                                <span style="font-weight:800; color:var(--clr-primary);">Pending Claim</span>
+                                <button class="psm-btn psm-btn-primary" style="font-size:0.8rem; padding:8px 16px; flex:initial; width:auto;" onclick="claimLead('lead-${t.id.replace('SID-', '')}', '${t.type}')">Claim Lead</button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderDispatches() {
+            const container = document.getElementById('dispatches-container');
+            const syncState = window.SBSync ? window.SBSync.getState() : { tickets: [] };
+            const currentVendor = window.SBAuth ? window.SBAuth.getUser().full_name : 'SolarBridge Vendor';
+            
+            // Render tickets that are claimed (ASSIGNED or beyond) by this specific vendor
+            const activeDispatches = syncState.tickets.filter(t => t.vendorName === currentVendor && t.status !== 'OPEN');
+            
+            // Sync with local activeJobs to preserve local state UI (like DISPATCHED tech name) if needed
+            activeDispatches.forEach(t => {
+                let existing = activeJobs.find(j => j.id === t.id);
+                if (!existing) {
+                    activeJobs.push({
+                        id: t.id,
+                        name: (t.userName && t.userName !== 'null' ? t.userName : 'Consumer Node') + ' — ' + (t.type || 'Service'),
+                        status: (t.status === 'ASSIGNED' || t.status === 'DISPATCHED') ? 'UNASSIGNED' : t.status,
+                        tech: (t.techName && t.techName !== 'null') ? t.techName : null
+                    });
+                } else {
+                    existing.status = (t.status === 'ASSIGNED' || t.status === 'DISPATCHED') ? 'UNASSIGNED' : t.status;
+                    if (t.techName && t.techName !== 'null') existing.tech = t.techName;
+                }
+            });
+
+            const jobsToRender = activeJobs.filter(j => activeDispatches.find(t => String(t.id).replace("SID-", "").trim() === String(j.id).replace("SID-", "").trim()));
+
+            if (jobsToRender.length === 0) {
+                container.innerHTML = `<div style="padding:3rem; text-align:center; color:var(--clr-text-muted); border:2px dashed rgba(255,255,255,0.05); border-radius:20px;"><i class="fa-solid fa-truck-ramp-box" style="font-size:3rem; margin-bottom:1rem; opacity:0.3;"></i><p>No active jobs. Claim leads from the Job Board to start dispatches.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = jobsToRender.map(job => `
+                <div class="glass-panel animate-up" style="padding:1.5rem; border-radius:20px; border:1px solid var(--glass-border); display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                    <div>
+                        <h3 style="color:#fff; margin-bottom:0.3rem;">${job.name}</h3>
+                        <div style="font-size:0.8rem; color:${job.status === 'UNASSIGNED' || job.status === 'PENDING' ? '#F43F5E' : '#34D399'}; font-weight:700;">
+                            <i class="fa-solid ${job.status === 'UNASSIGNED' || job.status === 'PENDING' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i> 
+                            STATUS: ${job.status} ${job.tech ? '— Assigned to ' + job.tech : ''}
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        ${job.status !== 'UNASSIGNED' && job.status !== 'PENDING' ? `
+                            <button class="psm-btn" style="width:auto; padding:10px 20px; background:rgba(52,211,153,0.1); color:var(--clr-success);" onclick="startLiveTracking('${job.tech}')">
+                                <i class="fa-solid fa-location-crosshairs"></i> Track Tech
+                            </button>
+                        ` : `
+                            <button class="psm-btn psm-btn-primary" style="width:auto; padding:10px 20px;" onclick="openAssignTech('${job.id}')">
+                                <i class="fa-solid fa-user-plus"></i> Dispatch Tech
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `).join('');
+            
+            updateDispatchBadge();
+        }
+
+        function renderDashboardLeads() {
+            const container = document.getElementById('dashboard-recent-leads');
+            if (!container) return;
+
+            const syncState = window.SBSync ? window.SBSync.getState() : { tickets: [] };
+            const leads = syncState.tickets.filter(t => t.status === 'OPEN').slice(0, 3);
+
+            if (leads.length === 0) {
+                container.innerHTML = `<div style="grid-column: span 3; padding:2rem; text-align:center; color:var(--clr-text-muted); opacity:0.5;">No urgent leads at this moment.</div>`;
+                return;
+            }
+
+            container.innerHTML = leads.map(t => `
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); padding:1rem; border-radius:16px;">
+                    <div style="font-weight:800; color:#fff; font-size:0.85rem; margin-bottom:5px;">${t.type}</div>
+                    <div style="font-size:0.75rem; color:var(--clr-text-muted); margin-bottom:10px;">${t.userName && t.userName !== 'null' ? t.userName : 'Consumer Node'}</div>
+                    <button class="psm-btn psm-btn-primary" style="font-size:0.65rem; padding:6px 10px;" onclick="switchVendorModule('leads', document.querySelector('[onclick*=\\\'leads\\\']'))">CLAIM_NOW</button>
+                </div>
+            `).join('');
+        }
+
+        let trackingMap = null;
+        let techMarker = null;
+        function startLiveTracking(techName) {
+            const name = (techName && techName !== 'null') ? techName : "Technician";
+            document.getElementById('tracking-tech-name').textContent = `Tracking ${name}...`;
+            openPSM('live-track');
+            
+            setTimeout(() => {
+                initTrackingMap();
+            }, 300);
+        }
+
+        function initTrackingMap() {
+            if (trackingMap) {
+                trackingMap.remove();
+                trackingMap = null;
+            }
+
+            // Pune center coords
+            const startPos = [18.5204, 73.8567];
+            trackingMap = L.map('live-map').setView(startPos, 14);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(trackingMap);
+
+            const techIcon = L.divIcon({
+                className: 'custom-tech-icon',
+                html: `<div style="background:var(--clr-primary); width:30px; height:30px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 15px var(--clr-primary); display:grid; place-items:center; color:#fff;"><i class="fa-solid fa-motorcycle"></i></div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+
+            techMarker = L.marker(startPos, { icon: techIcon }).addTo(trackingMap);
+
+            // Simulate movement
+            let lat = startPos[0];
+            let lng = startPos[1];
+            let eta = 12;
+
+            if (trackingInterval) clearInterval(trackingInterval);
+            
+            trackingInterval = setInterval(() => {
+                lat += (Math.random() - 0.5) * 0.001;
+                lng += (Math.random() - 0.5) * 0.001;
+                techMarker.setLatLng([lat, lng]);
+                trackingMap.panTo([lat, lng]);
+                
+                if (Math.random() > 0.8 && eta > 1) {
+                    eta--;
+                    document.getElementById('tracking-eta').textContent = `ETA: ${eta} mins`;
+                }
+            }, 2000);
+        }
+
+        // Stop interval when closing
+        const originalClosePSM = closePSM;
+        closePSM = function(id) {
+            if (id === 'live-track' && typeof trackingInterval !== 'undefined' && trackingInterval) {
+                clearInterval(trackingInterval);
+                trackingInterval = null;
+            }
+            originalClosePSM(id);
+        }
+
+        // Charts & Real-Time Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            loadVendorProfile();
+            refreshMetricCounts();
+            initCharts();
+
+            // Initial renders
+            renderDashboardLeads();
+            renderJobBoard();
+            renderDispatches();
+
+            // Unified Real-time synchronization listener
+            let lastTicketsStr = '';
+            window.addEventListener('storage', () => {
+                const currentState = window.SBSync ? window.SBSync.getState() : null;
+                const ticketsStruct = currentState ? currentState.tickets.map(t => ({ id: t.id, status: t.status, userName: t.userName, techName: t.techName, vendorName: t.vendorName })) : [];
+                const ticketsStr = JSON.stringify(ticketsStruct);
+                if (ticketsStr !== lastTicketsStr) {
+                    lastTicketsStr = ticketsStr;
+                    console.log("SBSync: State change detected. Refreshing all...");
+                    const currentMod = Array.from(document.querySelectorAll('.vendor-module')).find(m => m.style.display !== 'none');
+                    if (currentMod) {
+                        const modId = currentMod.id.replace('mod-', '');
+                        if (modId === 'dashboard') renderDashboardLeads();
+                        if (modId === 'leads') renderJobBoard();
+                        if (modId === 'dispatches') renderDispatches();
+                    } else {
+                        renderDashboardLeads();
+                        renderJobBoard();
+                        renderDispatches();
+                    }
+                    refreshMetricCounts();
+                }
+            });
+        });
+
+        function initCharts() {
+            // Market Demand line chart
+            const ec = document.getElementById('energyChart');
+            if (ec) {
+                new Chart(ec.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul'],
+                        datasets: [{
+                            label: 'Market Demand (MWh)',
+                            data: [450, 520, 480, 610, 590, 720, 680],
+                            backgroundColor: 'rgba(56,189,248,0.1)',
+                            borderColor: '#38BDF8',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ color:'#94a3b8' } },
+                            x: { grid:{ display:false }, ticks:{ color:'#94a3b8' } }
+                        }
+                    }
+                });
+            }
+
+            // Radar chart
+            const rc = document.getElementById('trustRadarChart');
+            if (rc) {
+                new Chart(rc.getContext('2d'), {
+                    type: 'radar',
+                    data: {
+                        labels: ['Efficiency','Speed','Quality','Volume','Pricing'],
+                        datasets: [{ 
+                            label:'Vendor Performance', 
+                            data:[92, 85, 95, 70, 88], 
+                            backgroundColor:'rgba(52,211,153,0.2)', 
+                            borderColor:'#34D399', 
+                            pointBackgroundColor:'#34D399', 
+                            borderWidth:2 
+                        }]
+                    },
+                    options: {
+                        scales: { 
+                            r: { 
+                                angleLines:{color:'rgba(255,255,255,0.05)'}, 
+                                grid:{color:'rgba(255,255,255,0.05)'}, 
+                                pointLabels:{color:'#94A3B8',font:{size:11}}, 
+                                ticks:{display:false} 
+                            } 
+                        },
+                        plugins: { legend:{ display:false } }
+                    }
+                });
+            }
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "SolarBridge Platform — India",
+  "short_name": "SolarBridge",
+  "start_url": "/login.html",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#38BDF8",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Technician Tracking — SolarBridge</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #38BDF8;
+            --success: #34D399;
+            --bg: #0B1120;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: #fff;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .tracking-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        #map {
+            flex: 1;
+            width: 100%;
+            background: #111;
+        }
+
+        /* ── Status Header ── */
+        .tracking-header {
+            padding: 1.5rem;
+            background: rgba(11, 17, 32, 0.9);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+        }
+
+        .stepper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 600px;
+            margin: 1rem auto 0;
+            position: relative;
+        }
+
+        .stepper::before {
+            content: '';
+            position: absolute;
+            top: 15px; left: 0; right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 1;
+        }
+
+        .step {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .step-circle {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: #1E293B;
+            border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+        }
+
+        .step.active .step-circle {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+        }
+
+        .step.completed .step-circle {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .step-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #94A3B8;
+        }
+
+        .step.active .step-label { color: var(--primary); }
+        .step.completed .step-label { color: var(--success); }
+
+        /* ── Floating Info Card ── */
+        .info-card {
+            position: absolute;
+            bottom: 2rem; left: 1rem; right: 1rem;
+            max-width: 400px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.25rem;
+            z-index: 1000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .tech-avatar {
+            width: 60px; height: 60px;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #334155;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .tech-details { flex: 1; }
+        .tech-details h3 { 
+            margin: 0; font-family: 'Outfit', sans-serif; 
+            font-size: 1.1rem; color: #F8FAFC; 
+        }
+        .tech-details p { 
+            margin: 2px 0 0; font-size: 0.85rem; color: #94A3B8; 
+        }
+
+        .btn-call {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            display: flex; align-items: center; justify-content: center;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-call:hover { background: var(--success); color: #fff; }
+
+        /* Custom Marker */
+        .tech-marker {
+            background: var(--primary);
+            width: 30px; height: 30px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .tech-marker i { transform: rotate(45deg); font-size: 0.9rem; color: #fff; }
+
+    </style>
+</head>
+<body>
+
+    <div class="tracking-container">
+        <!-- Header with Status Stepper -->
+        <header class="tracking-header">
+            <div style="display:flex; justify-content: space-between; align-items: center; max-width: 600px; margin: 0 auto;">
+                <div>
+                    <h2 style="margin:0; font-family:'Outfit',sans-serif; font-size:1.2rem;">Service Ticket #SB-208</h2>
+                    <p style="margin:4px 0 0; font-size:0.8rem; color:#94A3B8;">Asset: Array-C (Pune West Site)</p>
+                </div>
+                <div style="text-align:right;">
+                    <span style="background:rgba(56,189,248,0.1); color:var(--primary); padding:4px 10px; border-radius:10px; font-size:0.75rem; font-weight:700;">LIVE</span>
+                </div>
+            </div>
+
+            <div class="stepper">
+                <div class="step completed">
+                    <div class="step-circle"><i class="fa-solid fa-check"></i></div>
+                    <div class="step-label">Raised</div>
+                </div>
+                <div class="step completed">
+                    <div class="step-circle"><i class="fa-solid fa-check"></i></div>
+                    <div class="step-label">Assigned</div>
+                </div>
+                <div class="step active">
+                    <div class="step-circle"><i class="fa-solid fa-truck-fast"></i></div>
+                    <div class="step-label">In Transit</div>
+                </div>
+                <div class="step">
+                    <div class="step-circle">4</div>
+                    <div class="step-label">Fixed</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Map -->
+        <div id="map"></div>
+
+        <!-- Float Info -->
+        <div class="info-card">
+            <div class="tech-avatar">
+                <i class="fa-solid fa-user-gear"></i>
+            </div>
+            <div class="tech-details">
+                <h3>Rahul Sharma</h3>
+                <p>Arriving in <strong>12 mins</strong> (3.2 km)</p>
+            </div>
+            <a href="tel:8857011797" class="btn-call">
+                <i class="fa-solid fa-phone"></i>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        // Init Map — Focusing on Pune center
+        const map = L.map('map', {
+            zoomControl: false,
+            attributionControl: false
+        }).setView([18.5204, 73.8567], 14);
+
+        // Dark style tiles (CartoDB Dark Matter)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19
+        }).addTo(map);
+
+        // Custom Tech Icon
+        const techIcon = L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class="tech-marker"><i class="fa-solid fa-solar-panel"></i></div>`,
+            iconSize: [30, 42],
+            iconAnchor: [15, 42]
+        });
+
+        // Current Location (Static for Demo, will animate)
+        let techMarker = L.marker([18.5304, 73.8667], {icon: techIcon}).addTo(map);
+        
+        // Destination (User Site)
+        const userMarker = L.circleMarker([18.5204, 73.8567], {
+            radius: 10,
+            fillColor: "#38BDF8",
+            color: "#fff",
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.8
+        }).addTo(map)
+        .bindPopup("<b>Your Solar Array</b><br>Pune West Cluster")
+        .openPopup();
+
+        // Simulate Movement
+        let lat = 18.5304;
+        let lng = 73.8667;
+        const destLat = 18.5204;
+        const destLng = 73.8567;
+
+        setInterval(() => {
+            // Very slowly move towards destination
+            lat -= (lat - destLat) * 0.05;
+            lng -= (lng - destLng) * 0.05;
+            
+            techMarker.setLatLng([lat, lng]);
+            
+            // Auto-pan to keep markers in view
+            const bounds = L.latLngBounds([
+                [lat, lng],
+                [destLat, destLng]
+            ]);
+            map.fitBounds(bounds, {padding: [100, 100]});
+        }, 3000);
+
+    </script>
+</body>
+</html>

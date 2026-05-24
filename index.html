@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0B1120">
+    <title>Dashboard | SolarBridge — India</title>
+    
+    <!-- Design System & Icons -->
+    <link rel="stylesheet" href="css/admin.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        /* Shared Profile/Settings Modal CSS (Keeping the existing logic) */
+        .psm-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); z-index: 9000; align-items: center; justify-content: center; padding: 1rem; }
+        .psm-overlay.open { display: flex; }
+        .psm-modal { background: rgba(11, 17, 32, 0.98); border: 1px solid rgba(56,189,248,0.2); border-radius: 20px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: 0 32px 80px rgba(0,0,0,0.8); animation: psmIn 0.28s cubic-bezier(.22,1,.36,1); position: relative; }
+        @keyframes psmIn { from { opacity:0; transform:translateY(24px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+        .psm-head { padding: 1.75rem 2rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; align-items: flex-start; gap: 1rem; }
+        .psm-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+        .psm-icon.blue { background: rgba(56,189,248,0.15); color: #38BDF8; }
+        .psm-body { padding: 1.5rem 2rem 2rem; }
+        .psm-input { width:100%; padding:0.75rem 1rem; background:rgba(30,41,59,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; color:#F8FAFC; outline:none; }
+        .psm-footer { display:flex; gap:0.75rem; margin-top:1.5rem; }
+        .psm-btn { flex:1; padding:0.8rem; border-radius:10px; border:none; font-weight:600; cursor:pointer; }
+        .psm-btn-primary { background:linear-gradient(135deg,#38BDF8,#0284c7); color:#fff; }
+
+        /* Dashboard Specific Tweaks */
+        .sparkline-svg { width: 100%; height: 40px; margin-top: 10px; stroke: var(--clr-primary); fill: none; stroke-width: 2; }
+        .mission-clock { padding: 1.25rem; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(0,0,0,0.4)); border-radius: 16px; margin-top: 2rem; border: 1px solid rgba(59, 130, 246, 0.2); }
+        
+        .circular-gauge { width: 120px; height: 120px; margin: 0 auto; position: relative; }
+        .circular-chart { display: block; margin: 10px auto; max-width: 100%; max-height: 250px; }
+        .circle-bg { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 2.8; }
+        .circle { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke: var(--clr-primary); transition: stroke-dasharray 0.3s ease; }
+        .percentage { fill: #fff; font-family: 'Outfit', sans-serif; font-size: 0.5rem; text-anchor: middle; font-weight: 800; }
+
+        /* Header specific for User Role */
+        .main-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0; border-bottom: none; min-height: 40px;
+            background: transparent; z-index: 50; margin-bottom: 2rem;
+        }
+
+        /* ── Responsiveness Overrides ── */
+        @media (max-width: 1024px) {
+            .app-container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                flex-direction: row;
+                padding: 1rem;
+                position: sticky;
+                top: 0;
+                z-index: 1000;
+                border-right: none;
+                border-bottom: 1px solid var(--glass-border);
+            }
+            .sidebar .brand {
+                margin-bottom: 0;
+            }
+            .sidebar .nav-menu {
+                flex-direction: row;
+                margin: 0 1rem;
+                overflow-x: auto;
+            }
+            .sidebar .nav-link {
+                white-space: nowrap;
+                margin-bottom: 0;
+            }
+            .sidebar-footer {
+                display: none; /* Hide snippet on mobile header */
+            }
+            .main-content {
+                padding: 1.5rem !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .main-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            .main-header > div {
+                width: 100%;
+                justify-content: space-between;
+            }
+            #active-module-content > div > div:last-child {
+                grid-template-columns: 1fr !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            .brand-name {
+                display: none;
+            }
+            .main-header > div:first-child {
+                display: none; /* Hide node ID on mobile */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#" class="nav-link active" onclick="switchUserModule('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="#" class="nav-link" onclick="switchUserModule('history', this)"><i class="fa-solid fa-clock-rotate-left"></i> Service History</a>
+                <a href="calculator.html" class="nav-link"><i class="fa-solid fa-camera-retro"></i> AI Diagnostic</a>
+                <a href="vendor.html?v=2" class="nav-link"><i class="fa-solid fa-certificate"></i> Vendor Registry</a>
+                <a href="directory.html" class="nav-link"><i class="fa-solid fa-map-location-dot"></i> Tech Directory</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet" id="admin-avatar" onclick="openPSM('user-profile')" style="cursor:pointer;">
+                    <div class="user-avatar" style="background: var(--clr-primary); display:grid; place-items:center;">
+                        <i class="fa-solid fa-user" style="font-size:0.8rem; color:#fff;"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.85rem; font-weight:700;" class="admin-name">User</div>
+                        <div style="font-size:0.75rem; color:var(--clr-text-muted);" class="admin-role">Customer Account</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-up" style="font-size:0.7rem; color:var(--clr-text-muted);"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content glass-panel" style="padding: 1.5rem 2rem; background: radial-gradient(circle at 50% 50%, #172033 0%, #0F172A 100%); overflow-y: auto; overflow-x: hidden;">
+            
+            <header class="main-header" style="overflow:visible;">
+                <div style="display:flex; align-items:center; gap:1.5rem;">
+                    <div style="font-weight:700; color:var(--clr-text-muted); font-size:0.75rem; letter-spacing:1px;">USER_INTERFACE_NODE_774</div>
+                    <div style="padding:2px 8px; border-radius:4px; background:rgba(56,189,248,0.1); color:var(--clr-primary); font-size:0.6rem; font-weight:800; border:1px solid rgba(56,189,248,0.2);">ACTIVE_MONITORING</div>
+                </div>
+                
+                <div style="display:flex; align-items:center; gap:25px;">
+                    <!-- Raise Complaint Button -->
+                    <button onclick="openPSM('complaint')" style="background:var(--clr-primary); color:#fff; border:none; padding:8px 16px; border-radius:10px; font-weight:700; font-size:0.8rem; cursor:pointer; box-shadow:0 0 20px rgba(56,189,248,0.2);">
+                        <i class="fa-solid fa-circle-exclamation"></i> Raise Complaint
+                    </button>
+
+                    <!-- Notification Bell -->
+                    <div class="notif-wrapper" style="position:relative;">
+                        <span id="notif-bell" onclick="toggleNotifPanel()" style="font-size:1.1rem; color:var(--clr-text-muted); cursor:pointer; position:relative; display:inline-block;">
+                            <i class="fa-solid fa-bell"></i>
+                            <span id="notif-badge" style="position:absolute; top:-5px; right:-5px; width:16px; height:16px; font-size:0.6rem; border-radius:50%; background:var(--clr-danger); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800;">2</span>
+                        </span>
+                        <!-- Notification Dropdown -->
+                        <div id="notif-panel" style="display:none; position:absolute; top:calc(100% + 12px); right:-20px; width:320px; background:rgba(11,17,32,0.98); border:1px solid rgba(56,189,248,0.2); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.6); z-index:9999; overflow:hidden;">
+                            <div style="padding:1rem 1.25rem; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:center;">
+                                <span style="font-weight:800; font-size:0.9rem; color:#fff;">Notifications</span>
+                                <button onclick="clearNotifications()" style="font-size:0.7rem; color:var(--clr-primary); background:none; border:none; cursor:pointer; font-weight:700;">Mark all read</button>
+                            </div>
+                            <div id="notif-list">
+                                <div class="notif-item" style="padding:0.9rem 1.25rem; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; gap:12px; align-items:flex-start; background:rgba(244,63,94,0.05);">
+                                    <div style="width:32px;height:32px;border-radius:8px;background:rgba(244,63,94,0.15);display:grid;place-items:center;flex-shrink:0;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--clr-danger);font-size:0.85rem;"></i></div>
+                                    <div>
+                                        <div style="font-size:0.82rem;font-weight:700;color:#fff;margin-bottom:2px;">Dust Accumulation Alert</div>
+                                        <div style="font-size:0.75rem;color:var(--clr-text-muted);">Array C — 15% efficiency drop detected</div>
+                                        <div style="font-size:0.7rem;color:var(--clr-primary);margin-top:4px;">Just now</div>
+                                    </div>
+                                </div>
+                                <div class="notif-item" style="padding:0.9rem 1.25rem; display:flex; gap:12px; align-items:flex-start; background:rgba(56,189,248,0.03);">
+                                    <div style="width:32px;height:32px;border-radius:8px;background:rgba(56,189,248,0.1);display:grid;place-items:center;flex-shrink:0;"><i class="fa-solid fa-sync" style="color:var(--clr-primary);font-size:0.85rem;"></i></div>
+                                    <div>
+                                        <div style="font-size:0.82rem;font-weight:700;color:#fff;margin-bottom:2px;">SBSyncEngine Connected</div>
+                                        <div style="font-size:0.75rem;color:var(--clr-text-muted);">All nodes synced successfully</div>
+                                        <div style="font-size:0.7rem;color:var(--clr-primary);margin-top:4px;">2 minutes ago</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="status-badge badge-progress" style="padding:4px 12px; font-size:0.7rem; background:rgba(59, 130, 246, 0.1);">
+                        SYNC_READY
+                    </div>
+
+                    <!-- Sign Out Button -->
+                    <button onclick="window.SBAuth.logout()" id="logout-btn" title="Sign Out" style="width:34px;height:34px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.2);color:var(--clr-danger);font-size:0.85rem;border-radius:8px;cursor:pointer;display:grid;place-items:center;transition:all 0.2s;" onmouseover="this.style.background='rgba(244,63,94,0.2)'" onmouseout="this.style.background='rgba(244,63,94,0.08)'">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div id="service-status-container" style="display:none; margin-bottom:1.5rem;">
+                <div class="glass-panel" style="padding:1.5rem; border-radius:20px; border:1px solid rgba(56,189,248,0.3); background:rgba(56,189,248,0.05); display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; gap:20px; align-items:center;">
+                        <div style="width:50px; height:50px; border-radius:12px; background:rgba(56,189,248,0.1); color:var(--clr-primary); display:grid; place-items:center; font-size:1.5rem;">
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                        </div>
+                        <div>
+                            <h3 style="color:#fff; font-size:1rem; margin-bottom:4px;" id="active-service-title">Active Service Request</h3>
+                            <div style="display:flex; gap:15px; align-items:center;">
+                                <span id="active-service-status" style="font-size:0.8rem; font-weight:800; color:var(--clr-primary);">PENDING ASSIGNMENT</span>
+                                <span id="active-service-eta" style="font-size:0.8rem; color:var(--clr-text-muted); display:none;">ETA: Calculating...</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button id="user-revoke-btn" class="psm-btn" style="width:auto; flex:initial; white-space:nowrap; padding:10px 24px; background:rgba(244,63,94,0.1); color:var(--clr-danger); border:1px solid rgba(244,63,94,0.2); display:none;" onclick="revokeActiveComplaint()">
+                            <i class="fa-solid fa-ban"></i> Revoke
+                        </button>
+                        <button id="user-track-btn" class="psm-btn" style="width:auto; flex:initial; white-space:nowrap; padding:10px 24px; background:var(--clr-primary); color:#fff; display:none;" onclick="startUserLiveTracking()">
+                            <i class="fa-solid fa-location-crosshairs"></i> Track Technician
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="active-module-content">
+                <!-- Dashboard Module -->
+                <div id="mod-dashboard" class="user-module">
+                
+                <!-- Welcome Row -->
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                    <div>
+                        <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Site Overview</h1>
+                        <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">Real-time performance and savings intelligence</p>
+                    </div>
+                </div>
+
+                <!-- Metrics Grid -->
+                <div class="metrics-grid">
+                    <div class="metric-card animate__animated animate__fadeIn" style="box-shadow: inset 0 -30px 40px -20px rgba(56, 189, 248, 0.2);">
+                        <div class="metric-header">
+                            <span class="metric-title">System Efficiency</span>
+                            <span class="trend-up"><i class="fa-solid fa-bolt"></i> Peak</span>
+                        </div>
+                        <span class="metric-value" id="efficiency-val">85%</span>
+                    </div>
+
+                    <div class="metric-card animate__animated animate__fadeIn" style="animation-delay: 0.1s; box-shadow: inset 0 -30px 40px -20px rgba(52, 211, 153, 0.15);">
+                        <div class="metric-header">
+                            <span class="metric-title">Total Yield (Today)</span>
+                            <span class="trend-up" style="color:var(--clr-success);"><i class="fa-solid fa-caret-up"></i> 12%</span>
+                        </div>
+                        <span class="metric-value">42.8 kWh</span>
+                    </div>
+
+                    <div class="metric-card animate__animated animate__fadeIn" style="animation-delay: 0.2s; box-shadow: inset 0 -30px 40px -20px rgba(251, 191, 36, 0.15);">
+                        <div class="metric-header">
+                            <span class="metric-title">Financial Savings</span>
+                            <span class="trend-up" style="color:var(--clr-accent);">₹2,050</span>
+                        </div>
+                        <span class="metric-value">₹14.2k</span>
+                    </div>
+
+                    <div class="metric-card animate__animated animate__fadeIn" style="animation-delay: 0.3s; box-shadow: inset 0 -30px 40px -20px rgba(245, 158, 11, 0.15);">
+                        <div class="metric-header">
+                            <span class="metric-title">Fault Probability</span>
+                            <span style="color:var(--clr-warning); font-size:0.7rem; font-weight:800;">MONITORING</span>
+                        </div>
+                        <span class="metric-value" style="color:var(--clr-warning);">Low</span>
+                    </div>
+                </div>
+
+                <!-- Bento Grid -->
+                <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:1.5rem; margin-top:1.5rem;">
+                    
+                    <!-- Energy Graph -->
+                    <div class="glass-panel" style="background:var(--glass-bg); padding:1.5rem; border-radius:24px; border:1px solid var(--glass-border);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                            <h3 style="font-size:1rem; font-weight:800; color:#fff;">Solar Generation vs. Consumption</h3>
+                            <div class="status-badge badge-progress">REAL-TIME DATA</div>
+                        </div>
+                        <div style="height:320px; position:relative; width:100%;">
+                            <canvas id="energyChart" style="display:block; width:100%; height:100%;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Side Column -->
+                    <div style="display:flex; flex-direction:column; gap:1.5rem; height: 100%;">
+                        
+                        <!-- AI Insights Card -->
+                        <div class="glass-panel" style="background:linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(15, 23, 42, 0.6)); padding:1.5rem; border-radius:24px; border:1px solid var(--glass-border);">
+                            <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+                                <div style="width:32px; height:32px; border-radius:8px; background:rgba(56,189,248,0.15); display:grid; place-items:center; color:var(--clr-primary);">
+                                    <i class="fa-solid fa-robot"></i>
+                                </div>
+                                <h3 style="font-size:0.9rem; font-weight:800; color:#fff;">Sentinel AI Insights</h3>
+                            </div>
+                            <div id="ai-insight-text" style="font-size:0.85rem; color:var(--clr-text-muted); line-height:1.6;">
+                                "Current weather in <span style="color:#fff">Pune</span> is optimal. Site efficiency is within target range. No severe hardware faults detected in recent scans."
+                            </div>
+                            <button onclick="location.href='calculator.html'" style="margin-top:1.5rem; width:100%; padding:10px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#fff; font-size:0.8rem; font-weight:600; cursor:pointer; transition:0.2s;">
+                                Run New AI Scan
+                            </button>
+                        </div>
+
+                        <!-- Efficiency Loss Card -->
+                        <div class="glass-panel" style="background:rgba(0,0,0,0.4); padding:1.5rem; border-radius:24px; border:1px solid var(--glass-border); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; flex: 1;">
+                            <div class="circular-gauge">
+                                <svg viewBox="0 0 36 36" class="circular-chart">
+                                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                    <path id="gauge-path" class="circle" stroke-dasharray="85, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                    <text x="18" y="20.35" class="percentage">85%</text>
+                                </svg>
+                            </div>
+                            <div style="margin-top:10px;">
+                                <strong style="font-size:0.9rem; color:#fff;">System Health</strong>
+                                <p style="font-size:0.75rem; color:var(--clr-text-muted); margin-top:4px;">Efficiency Loss: <span style="color:var(--clr-danger)">-₹265/day</span></p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Alert Section -->
+                <div class="table-panel" style="margin-top:1.5rem; background:rgba(0,0,0,0.3);">
+                    <div class="panel-header">
+                        <h3 style="font-size:1.1rem; font-weight:800; color:#fff;">Priority Resource Feed</h3>
+                        <div style="font-size:0.7rem; color:var(--clr-text-muted);">UPDATED: JUST NOW</div>
+                    </div>
+                    <ul class="alert-list" id="alert-list" style="list-style:none; padding:0;">
+                        <!-- JS populated -->
+                    </ul>
+                </div>
+                </div> <!-- End mod-dashboard -->
+
+                <!-- Service History Module -->
+                <div id="mod-history" class="user-module" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem;">
+                        <div>
+                            <h1 style="font-size:2rem; font-weight:800; margin:0; letter-spacing:-0.5px;">Service History</h1>
+                            <p style="color:var(--clr-text-muted); font-size:0.9rem; margin-top:5px;">History of all raised complaints and repairs</p>
+                        </div>
+                    </div>
+
+                    <div class="table-panel" style="background:rgba(0,0,0,0.3); border-radius:24px; padding:1rem;">
+                        <table style="width:100%; border-collapse:collapse; color:#fff; font-size:0.9rem;">
+                            <thead>
+                                <tr style="text-align:left; border-bottom:1px solid rgba(255,255,255,0.05); color:var(--clr-text-muted); font-size:0.75rem; text-transform:uppercase;">
+                                    <th style="padding:1rem;">Date</th>
+                                    <th style="padding:1rem;">Issue</th>
+                                    <th style="padding:1rem;">Technician</th>
+                                    <th style="padding:1rem;">Status</th>
+                                    <th style="padding:1rem; text-align:right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-list">
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                                    <td style="padding:1.25rem;">12 Apr 2026</td>
+                                    <td style="padding:1.25rem; font-weight:700;">Inverter Fault (F-301)</td>
+                                    <td style="padding:1.25rem;">Amit Verma</td>
+                                    <td style="padding:1.25rem;"><span style="padding:4px 8px; border-radius:4px; background:rgba(52,211,153,0.1); color:var(--clr-success); font-size:0.7rem; font-weight:800;">RESOLVED</span></td>
+                                    <td style="padding:1.25rem; text-align:right;"><button onclick="viewServiceReport('INV-301')" style="background:none; border:none; color:var(--clr-primary); cursor:pointer;"><i class="fa-solid fa-file-invoice"></i> View Report</button></td>
+                                </tr>
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                                    <td style="padding:1.25rem;">28 Mar 2026</td>
+                                    <td style="padding:1.25rem; font-weight:700;">Panel Cleaning (Bi-annual)</td>
+                                    <td style="padding:1.25rem;">Sandeep Patil</td>
+                                    <td style="padding:1.25rem;"><span style="padding:4px 8px; border-radius:4px; background:rgba(52,211,153,0.1); color:var(--clr-success); font-size:0.7rem; font-weight:800;">RESOLVED</span></td>
+                                    <td style="padding:1.25rem; text-align:right;"><button onclick="viewServiceReport('CL-902')" style="background:none; border:none; color:var(--clr-primary); cursor:pointer;"><i class="fa-solid fa-file-invoice"></i> View Report</button></td>
+                                </tr>
+                                <tr id="empty-history-note" style="display:none;">
+                                    <td colspan="5" style="padding:3rem; text-align:center; color:var(--clr-text-muted);">No history available.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals (Reused from original index.html) -->
+    <div class="psm-overlay" id="psm-settings">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-gear"></i></div>
+                <div><strong style="color:#fff">Preferences</strong><br><small style="color:var(--clr-text-muted)">Customize your SolarBridge node</small></div>
+                <button onclick="closePSM('settings')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem;">Alert Threshold (%)</label>
+                    <input class="psm-input" type="number" id="s-threshold" value="80">
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;" onclick="closePSM('settings')">Cancel</button>
+                    <button class="psm-btn psm-btn-primary" onclick="closePSM('settings')">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Profile Edit Modal -->
+    <div class="psm-overlay" id="psm-user-profile">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon blue">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div><strong style="color:#fff; font-size: 1.1rem;">Customer Profile</strong><br><small style="color:var(--clr-text-muted)">Update your account details</small></div>
+                <button onclick="closePSM('user-profile')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Full Name</label>
+                    <input class="psm-input user-editable-name" type="text" value="User">
+                </div>
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Email Address</label>
+                    <input class="psm-input user-editable-email" type="email" value="user@solarbridge.in">
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;" onclick="closePSM('user-profile')">Cancel</button>
+                    <button class="psm-btn psm-btn-primary" onclick="saveUserProfile()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Raise Complaint Modal -->
+    <div class="psm-overlay" id="psm-complaint">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-comment-medical"></i></div>
+                <div><strong style="color:#fff; font-size:1.1rem;">Raise Service Request</strong><br><small style="color:var(--clr-text-muted)">Describe the issue with your solar unit</small></div>
+                <button onclick="closePSM('complaint')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="margin-bottom:1.25rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Issue Category</label>
+                    <select class="psm-input" id="complaint-category">
+                        <option value="Inverter Failure">Inverter Failure</option>
+                        <option value="Panel Cleaning">Panel Cleaning</option>
+                        <option value="Wiring Issue">Wiring Issue</option>
+                        <option value="Performance Drop">Performance Drop</option>
+                    </select>
+                </div>
+                <div style="margin-bottom:1.5rem;">
+                    <label style="display:block; font-size:0.75rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Brief Description</label>
+                    <textarea class="psm-input" id="complaint-desc" rows="3" placeholder="e.g. My inverter is showing error code F-302..."></textarea>
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn" style="background:rgba(255,255,255,0.05); color:#fff;" onclick="closePSM('complaint')">Cancel</button>
+                    <button class="psm-btn psm-btn-primary" onclick="submitComplaint()">Submit Request</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Service Report Modal -->
+    <div class="psm-overlay" id="psm-service-report">
+        <div class="psm-modal">
+            <div class="psm-head">
+                <div class="psm-icon blue"><i class="fa-solid fa-file-lines"></i></div>
+                <div><strong style="color:#fff; font-size:1.1rem;" id="report-title">Service Report #INV-301</strong><br><small style="color:var(--clr-text-muted)">Verified Resolution Details</small></div>
+                <button onclick="closePSM('service-report')" style="margin-left:auto; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="psm-body">
+                <div style="background:rgba(255,255,255,0.03); padding:1rem; border-radius:12px; margin-bottom:1.5rem;">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; font-size:0.8rem;">
+                        <div><span style="color:var(--clr-text-muted);">Technician:</span><br><strong id="rep-tech">Amit Verma</strong></div>
+                        <div><span style="color:var(--clr-text-muted);">Date:</span><br><strong id="rep-date">12 Apr 2026</strong></div>
+                    </div>
+                </div>
+                <div style="margin-bottom:1.25rem;">
+                    <label style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Technician Findings</label>
+                    <p style="font-size:0.85rem; color:#fff; line-height:1.5;" id="rep-findings">Found loose connection in DC isolator. System efficiency was dropped by 40%. Recalibrated the inverter after tightening terminals.</p>
+                </div>
+                <div style="margin-bottom:1.5rem;">
+                    <label style="display:block; font-size:0.7rem; color:var(--clr-text-muted); text-transform:uppercase; margin-bottom:0.5rem; font-weight:700;">Parts Replaced / Actions</label>
+                    <ul style="padding-left:1.2rem; color:var(--clr-text-muted); font-size:0.85rem; display:grid; gap:5px;" id="rep-actions">
+                        <li>DC Terminal Tightening</li>
+                        <li>Isolator Inspection</li>
+                        <li>Firmware Update v2.4</li>
+                    </ul>
+                </div>
+                <div class="psm-footer">
+                    <button class="psm-btn psm-btn-primary" onclick="closePSM('service-report')">Close Report</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/sync-engine.js"></script>
+    <script src="js/auth.js?v=3"></script>
+    <script src="js/app.js?v=3"></script>
+    <script>
+        // Mission Clock
+        function updateIST() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-IN', { hour12: false });
+            const clockEl = document.getElementById('ist-time');
+            if (clockEl) clockEl.innerText = timeStr;
+        }
+        setInterval(updateIST, 1000);
+        updateIST();
+
+        function openPSM(id) { document.getElementById('psm-'+id).classList.add('open'); }
+        function closePSM(id) { 
+            document.getElementById('psm-'+id).classList.remove('open'); 
+            if(id === 'user-track' && userTrackInterval) clearInterval(userTrackInterval);
+        }
+
+        function switchUserModule(modId, el) {
+            // Update Sidebar
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            el.classList.add('active');
+
+            // Update Modules
+            document.querySelectorAll('.user-module').forEach(mod => mod.style.display = 'none');
+            const targetMod = document.getElementById('mod-' + modId);
+            if (targetMod) {
+                targetMod.style.display = 'block';
+                targetMod.classList.add('animate__animated', 'animate__fadeIn');
+            }
+        }
+
+        function viewServiceReport(id) {
+            const reports = {
+                'INV-301': {
+                    title: 'Service Report #INV-301',
+                    tech: 'Amit Verma',
+                    date: '12 Apr 2026',
+                    findings: 'Found loose connection in DC isolator. System efficiency was dropped by 40%. Recalibrated the inverter after tightening terminals.',
+                    actions: ['DC Terminal Tightening', 'Isolator Inspection', 'Firmware Update v2.4']
+                },
+                'CL-902': {
+                    title: 'Service Report #CL-902',
+                    tech: 'Sandeep Patil',
+                    date: '28 Mar 2026',
+                    findings: 'Heavy dust accumulation on strings A and B. Water-washed all 12 panels. Checked for micro-cracks; none found.',
+                    actions: ['Wet Panel Cleaning', 'Mounting Check', 'Output Verification']
+                }
+            };
+
+            const data = reports[id];
+            if (!data) return;
+
+            document.getElementById('report-title').textContent = data.title;
+            document.getElementById('rep-tech').textContent = data.tech;
+            document.getElementById('rep-date').textContent = data.date;
+            document.getElementById('rep-findings').textContent = data.findings;
+            document.getElementById('rep-actions').innerHTML = data.actions.map(a => `<li>${a}</li>`).join('');
+
+            openPSM('service-report');
+        }
+
+        // Complaint Logic
+        async function submitComplaint() {
+            const category = document.getElementById('complaint-category').value;
+            const desc = document.getElementById('complaint-desc').value;
+            
+            // Connect to Global Handshake
+            if (window.SBSync) {
+                const user = window.SBAuth.getUser();
+                const ticket = await window.SBSync.createTicket({
+                    userId: user.id || 'USR_LOCAL',
+                    userName: user.full_name || 'Home Node User',
+                    type: category === 'Panel Cleaning' ? 'CLEANING' : 'REPAIR',
+                    details: desc
+                });
+                console.log("SBSync: Ticket Broadcasted.", ticket);
+                if (ticket) {
+                    sessionStorage.setItem('SB_ACTIVE_TICKET', ticket.id);
+                    syncActiveTicket(); // Immediate update
+                }
+            }
+
+            closePSM('complaint');
+        }
+
+        async function revokeActiveComplaint() {
+            if (!confirm('Are you sure you want to revoke this service request?')) return;
+            const ticketId = sessionStorage.getItem('SB_ACTIVE_TICKET');
+            if (ticketId && window.SBSync) {
+                await window.SBSync.revokeTicket(ticketId);
+                sessionStorage.removeItem('SB_ACTIVE_TICKET');
+                syncActiveTicket();
+                alert('Service request has been successfully revoked.');
+            }
+        }
+
+        function syncActiveTicket() {
+            const container = document.getElementById('service-status-container');
+            if (!container) return;
+
+            const ticketId = sessionStorage.getItem('SB_ACTIVE_TICKET');
+            if (!ticketId) {
+                container.style.display = 'none';
+                return;
+            }
+
+            const state = window.SBSync ? window.SBSync.getState() : null;
+            if (!state) {
+                container.style.display = 'none';
+                return;
+            }
+
+            const cleanActiveId = String(ticketId).replace("SID-", "").trim();
+            const ticket = state.tickets.find(t => String(t.id).replace("SID-", "").trim() === cleanActiveId);
+            if (!ticket) {
+                container.style.display = 'none';
+                return;
+            }
+
+            const titleEl = document.getElementById('active-service-title');
+            const statusEl = document.getElementById('active-service-status');
+            const trackBtn = document.getElementById('user-track-btn');
+            const revokeBtn = document.getElementById('user-revoke-btn');
+            const etaEl = document.getElementById('active-service-eta');
+
+            container.style.display = 'block';
+            titleEl.textContent = 'Service: ' + ticket.type;
+            
+            if (ticket.status === 'OPEN') {
+                statusEl.textContent = 'PENDING ASSIGNMENT';
+                statusEl.style.color = 'var(--clr-primary)';
+                if(trackBtn) trackBtn.style.display = 'none';
+                if(revokeBtn) revokeBtn.style.display = 'block';
+            } else if (ticket.status === 'IN_PROGRESS' || ticket.status === 'EN_ROUTE') {
+                statusEl.textContent = 'ASSIGNED: ' + (ticket.techName || 'TECH_ALLOCATED');
+                statusEl.style.color = '#34D399';
+                if(trackBtn) trackBtn.style.display = 'block';
+                if(revokeBtn) revokeBtn.style.display = 'block';
+                if (ticket.live_telemetry && ticket.live_telemetry.eta) {
+                    etaEl.style.display = 'inline';
+                    etaEl.textContent = 'ETA: ' + ticket.live_telemetry.eta;
+                }
+            } else if (ticket.status === 'RESOLVED') {
+                statusEl.textContent = 'RESOLVED';
+                statusEl.style.color = 'var(--clr-success)';
+                if (trackBtn) trackBtn.style.display = 'none';
+                if (revokeBtn) revokeBtn.style.display = 'none';
+                setTimeout(() => { container.style.display = 'none'; }, 5000);
+            }
+        }
+
+        // User Tracking Map
+        let userTrackMap = null;
+        let userTrackMarker = null;
+        let userTrackInterval = null;
+
+        function startUserLiveTracking() {
+            openPSM('user-track');
+            setTimeout(initUserTrackMap, 300);
+        }
+
+        function initUserTrackMap() {
+            if (userTrackMap) { userTrackMap.remove(); userTrackMap = null; }
+
+            const startPos = [18.5204, 73.8567];
+            userTrackMap = L.map('user-live-map').setView(startPos, 15);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(userTrackMap);
+
+            const techIcon = L.divIcon({
+                className: 'custom-tech-icon',
+                html: `<div style="background:var(--clr-primary); width:30px; height:30px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 15px var(--clr-primary); display:grid; place-items:center; color:#fff;"><i class="fa-solid fa-motorcycle"></i></div>`,
+                iconSize: [30, 30]
+            });
+
+            userTrackMarker = L.marker(startPos, { icon: techIcon }).addTo(userTrackMap);
+
+            userTrackInterval = setInterval(() => {
+                const state = window.SBSync ? window.SBSync.getState() : null;
+                const ticketId = sessionStorage.getItem('SB_ACTIVE_TICKET');
+                const cleanActiveId = String(ticketId).replace("SID-", "").trim();
+                const ticket = state ? state.tickets.find(t => String(t.id).replace("SID-", "").trim() === cleanActiveId) : null;
+
+                if (ticket && ticket.status === 'EN_ROUTE') {
+                    const lat = ticket.live_telemetry.lat;
+                    const lng = ticket.live_telemetry.lng;
+                    userTrackMarker.setLatLng([lat, lng]);
+                    userTrackMap.panTo([lat, lng]);
+                    document.getElementById('user-track-eta').textContent = `ETA: ${ticket.live_telemetry.eta}`;
+                    document.getElementById('active-service-status').textContent = 'STATUS: EN ROUTE';
+                }
+            }, 2000);
+        }
+
+        function saveUserProfile() {
+            const newName = document.querySelector('.user-editable-name').value;
+            const newEmail = document.querySelector('.user-editable-email').value;
+            
+            // Update UI elements
+            document.querySelectorAll('.user-name, .admin-name').forEach(el => el.textContent = newName);
+            
+            // Update localStorage
+            const userRaw = sessionStorage.getItem('sb_user');
+            let user = {};
+            if (userRaw) {
+                user = JSON.parse(userRaw);
+            }
+            user.full_name = newName;
+            user.email = newEmail;
+            sessionStorage.setItem('sb_user', JSON.stringify(user));
+            
+            if(window.SBAuth) window.SBAuth.syncUI();
+            
+            closePSM('user-profile');
+        }
+
+        // ─── Notification Panel ───
+        function toggleNotifPanel() {
+            const panel = document.getElementById('notif-panel');
+            const isOpen = panel.style.display === 'block';
+            panel.style.display = isOpen ? 'none' : 'block';
+        }
+
+        function clearNotifications() {
+            document.getElementById('notif-list').innerHTML =
+                '<div style="padding:1.5rem; text-align:center; color:var(--clr-text-muted); font-size:0.85rem;"><i class="fa-solid fa-check-circle" style="color:var(--clr-secondary); font-size:1.5rem; display:block; margin-bottom:0.5rem;"></i>All caught up!</div>';
+            const badge = document.getElementById('notif-badge');
+            if (badge) badge.style.display = 'none';
+        }
+
+        // Close notification panel when clicking outside
+        document.addEventListener('click', function(e) {
+            const bell = document.getElementById('notif-bell');
+            const panel = document.getElementById('notif-panel');
+            if (panel && bell && !bell.contains(e.target) && !panel.contains(e.target)) {
+                panel.style.display = 'none';
+            }
+        });
+
+        // Sync user profile name on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const userRaw = sessionStorage.getItem('sb_user');
+            if (userRaw) {
+                const user = JSON.parse(userRaw);
+                if (user.full_name) {
+                    document.querySelectorAll('.admin-name, .user-name').forEach(el => el.textContent = user.full_name);
+                }
+                const emailEl = document.querySelector('.user-editable-email');
+                if (emailEl && user.email) emailEl.value = user.email;
+                const nameEl = document.querySelector('.user-editable-name');
+                if (nameEl && user.full_name) nameEl.value = user.full_name;
+            }
+            
+            syncActiveTicket();
+            window.addEventListener('storage', syncActiveTicket);
+
+            // Live synchronization callback
+            window.SBSync_UI_Callback = () => {
+                syncActiveTicket();
+            };
+        });
+    </script>
+
+</body>
+</html>

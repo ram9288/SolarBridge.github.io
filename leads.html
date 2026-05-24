@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lead Pipeline | SolarBridge Vendor Hub</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .lead-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .lead-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .lead-card:hover {
+            border-color: var(--clr-primary);
+            transform: translateY(-3px);
+            background: rgba(30, 41, 59, 0.6);
+        }
+
+        .lead-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.25rem;
+        }
+
+        .lead-badge {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--clr-primary);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .lead-urgent {
+            background: rgba(244, 63, 94, 0.1);
+            color: #F43F5E;
+        }
+
+        .lead-pill {
+            font-size: 0.8rem;
+            color: var(--clr-text-muted);
+            padding: 4px 0;
+            display: block;
+        }
+
+        .lead-pill i {
+            margin-right: 6px;
+            width: 14px;
+            text-align: center;
+        }
+
+        .claim-btn {
+            width: 100%;
+            margin-top: 1.25rem;
+            padding: 12px;
+            border-radius: 10px;
+            background: var(--clr-primary);
+            color: #fff;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .claim-btn:hover {
+            background: #0b76dd;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Copy-Paste Logic -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-solar-panel" style="color:#fff;"></i>
+                </div>
+                <span class="brand-name">SolarBridge</span>
+            </div>
+            <nav class="nav-menu" id="role-nav">
+                <!-- Dynamic links based on role -->
+                <a href="index.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+
+                <!-- Shared Admin/Vendor tools -->
+                <div class="role-section" data-role="admin,vendor">
+                    <a href="leads.html" class="nav-link active"><i class="fa-solid fa-bell-concierge"></i> New
+                        Leads</a>
+                    <a href="directory.html" class="nav-link"><i class="fa-solid fa-map-location-dot"></i> Tech
+                        Directory</a>
+                    <a href="vendor.html" class="nav-link"><i class="fa-solid fa-certificate"></i> Business Profile</a>
+                </div>
+
+                <!-- Customer links -->
+                <div class="role-section" data-role="customer" style="display:none;">
+                    <a href="directory.html" class="nav-link"><i class="fa-solid fa-map-location-dot"></i> Service
+                        Directory</a>
+                </div>
+
+                <!-- Technician links -->
+                <div class="role-section" data-role="technician" style="display:none;">
+                    <a href="index.html#tech-assignments" class="nav-link"><i
+                            class="fa-solid fa-screwdriver-wrench"></i> Active Dispatches</a>
+                </div>
+            </nav>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const user = typeof SBAuth !== 'undefined' ? SBAuth.getUser() : JSON.parse(sessionStorage.getItem('sb_user'));
+                    if (!user) return;
+                    const role = user.role || 'admin';
+                    document.querySelectorAll('.role-section').forEach(el => {
+                        const roles = el.getAttribute('data-role').split(',');
+                        el.style.display = roles.includes(role) ? 'block' : 'none';
+                    });
+                });
+            </script>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar glass-panel" style="margin-bottom: 2rem;">
+                <div>
+                    <h1 class="page-title-simple" style="font-size: 1.5rem; margin-bottom: 4px;">New Leads</h1>
+                    <p style="font-size: 0.85rem; color: var(--clr-text-muted);">Real-time job board for the Pune
+                        Cluster</p>
+                </div>
+                <div
+                    style="background: rgba(52, 211, 153, 0.1); color: #34D399; padding: 10px 18px; border-radius: 12px; font-weight: 700; border: 1px solid rgba(52, 211, 153, 0.2);">
+                    <i class="fa-solid fa-circle-check"></i> Agency Verified
+                </div>
+            </header>
+
+            <div class="lead-grid" id="lead-container">
+                <!-- Mock Leads -->
+                <div class="lead-card animate-up">
+                    <div class="lead-header">
+                        <div>
+                            <span class="lead-badge lead-urgent">URGENT</span>
+                            <h3 style="margin: 8px 0 2px 0; color: #fff;">Inverter Failure</h3>
+                        </div>
+                        <span style="font-size: 0.7rem; color: var(--clr-text-muted);">2m ago</span>
+                    </div>
+                    <div class="lead-pill"><i class="fa-solid fa-location-dot"></i> Kothrud, Pune (3.2 km)</div>
+                    <div class="lead-pill"><i class="fa-solid fa-bolt"></i> 5.6 kW Residential</div>
+                    <div class="lead-pill"><i class="fa-solid fa-chart-line"></i> Error Code: F-302 (Overvolts)</div>
+                    <button class="claim-btn" onclick="claimLead('L-9001', this)">Claim Lead & Get Contact</button>
+                </div>
+
+                <div class="lead-card animate-up" style="animation-delay: 0.1s;">
+                    <div class="lead-header">
+                        <div>
+                            <span class="lead-badge">ROUTINE</span>
+                            <h3 style="margin: 8px 0 2px 0; color: #fff;">Panel Cleaning</h3>
+                        </div>
+                        <span style="font-size: 0.7rem; color: var(--clr-text-muted);">14m ago</span>
+                    </div>
+                    <div class="lead-pill"><i class="fa-solid fa-location-dot"></i> Hinjewadi Ph 2 (12 km)</div>
+                    <div class="lead-pill"><i class="fa-solid fa-snowflake"></i> 12% Generation Loss</div>
+                    <div class="lead-pill"><i class="fa-solid fa-user"></i> Multi-unit Residential</div>
+                    <button class="claim-btn" onclick="claimLead('L-9024', this)">Claim Lead & Get Contact</button>
+                </div>
+
+                <div class="lead-card animate-up" style="animation-delay: 0.2s;">
+                    <div class="lead-header">
+                        <div>
+                            <span class="lead-badge">THERMAL</span>
+                            <h3 style="margin: 8px 0 2px 0; color: #fff;">Hotspot Repair</h3>
+                        </div>
+                        <span style="font-size: 0.7rem; color: var(--clr-text-muted);">1h ago</span>
+                    </div>
+                    <div class="lead-pill"><i class="fa-solid fa-location-dot"></i> Baner Road (5.1 km)</div>
+                    <div class="lead-pill"><i class="fa-solid fa-temperature-high"></i> ΔT: 42°C detected</div>
+                    <div class="lead-pill"><i class="fa-solid fa-building"></i> Commercial (50kW)</div>
+                    <button class="claim-btn" onclick="claimLead('L-8831', this)">Claim Lead & Get Contact</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ── Technician ID Modal ── -->
+    <div id="tech-id-modal" class="psm-overlay">
+        <div class="tech-id-card animate-up"
+            style="background: linear-gradient(135deg, #1E293B, #0F172A); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 24px; width: 320px; padding: 2rem; text-align: center; position: relative; box-shadow: 0 40px 100px rgba(0,0,0,0.8);">
+            <button onclick="closeTechModal()"
+                style="position: absolute; top: 1.5rem; left: 1.5rem; background:none; border:none; color:var(--clr-text-muted); cursor:pointer;"><i
+                    class="fa-solid fa-xmark"></i></button>
+            <div style="position: absolute; top: 1.5rem; right: 1.5rem; color: #34D399; font-size: 1.2rem;">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div
+                style="width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(45deg, #38BDF8, #818CF8); margin: 0 auto 1.5rem; display: flex; align-items: center; justify-content: center; border: 4px solid rgba(255,255,255,0.05); box-shadow: 0 0 30px rgba(56, 189, 248, 0.2);">
+                <i class="fa-solid fa-user-gear" style="font-size: 3rem; color: #fff;"></i>
+            </div>
+            <h2 style="color: #fff; margin-bottom: 0.25rem;">Rahul Sharma</h2>
+            <p
+                style="color: var(--clr-primary); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.5rem;">
+                Verified Field Expert</p>
+
+            <div
+                style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem; text-align: left;">
+                <div style="margin-bottom: 0.75rem; display: flex; justify-content: space-between;">
+                    <span style="color: var(--clr-text-muted); font-size: 0.7rem;">TECH ID</span>
+                    <span style="color: #fff; font-size: 0.75rem; font-weight: 700;">SB-TX-9021</span>
+                </div>
+                <div style="margin-bottom: 0.75rem; display: flex; justify-content: space-between;">
+                    <span style="color: var(--clr-text-muted); font-size: 0.7rem;">SPECIALTY</span>
+                    <span style="color: #fff; font-size: 0.75rem; font-weight: 700;">Thermal Repair</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--clr-text-muted); font-size: 0.7rem;">CONTACT</span>
+                    <span style="color: #fff; font-size: 0.75rem; font-weight: 700;">+91 8857011797</span>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="closeTechModal()"
+                style="width: 100%; padding: 12px; border-radius: 12px;">Close Identity</button>
+            <p style="margin-top: 1rem; font-size: 0.65rem; color: var(--clr-muted);">Identity hashed & verified via
+                SolarBridge Chain</p>
+        </div>
+    </div>
+
+    <script src="js/sync-engine.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        function renderLeads() {
+            const container = document.getElementById('lead-container');
+            const syncState = window.SBSync ? window.SBSync.getState() : { tickets: [] };
+            
+            const openLeads = syncState.tickets.filter(t => t.status === 'OPEN');
+            
+            if (openLeads.length === 0) {
+                container.innerHTML = `<div style="grid-column: 1 / -1; padding:3rem; text-align:center; color:var(--clr-text-muted); border:2px dashed rgba(255,255,255,0.05); border-radius:20px;">No active leads available right now. Check back later.</div>`;
+                return;
+            }
+
+            container.innerHTML = openLeads.map(t => `
+                <div class="lead-card animate-up" id="lead-${t.id.replace('SID-', '')}">
+                    <div class="lead-header">
+                        <div>
+                            <span class="lead-badge lead-urgent">NEW</span>
+                            <h3 style="margin: 8px 0 2px 0; color: #fff;">${t.type || 'Service'} Request</h3>
+                        </div>
+                        <span style="font-size: 0.7rem; color: var(--clr-text-muted);">Just now</span>
+                    </div>
+                    <div class="lead-pill"><i class="fa-solid fa-location-dot"></i> Requested by: ${t.userName && t.userName !== 'null' ? t.userName : 'Consumer Node'}</div>
+                    <div class="lead-pill" style="min-height:40px;"><i class="fa-solid fa-circle-info"></i> ${t.details || 'No additional details provided.'}</div>
+                    <button class="claim-btn" onclick="claimLead('lead-${t.id.replace('SID-', '')}', this)">Claim Lead & Get Contact</button>
+                </div>
+            `).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderLeads();
+        });
+
+        window.addEventListener('storage', () => {
+            renderLeads();
+        });
+
+        async function claimLead(id, btn) {
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Securing Lead...';
+            btn.disabled = true;
+
+            const user = JSON.parse(sessionStorage.getItem('sb_user') || localStorage.getItem('sb_user') || '{}');
+            const vendorName = user.full_name || 'SolarBridge Vendor';
+
+            if (id.startsWith('lead-')) {
+                const ticketId = id.match(/\d+/)[0];
+                if (window.SBSync) {
+                    await window.SBSync.assignTech(ticketId, vendorName);
+                }
+            }
+
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Dispatched to WhatsApp';
+                btn.style.background = 'rgba(52, 211, 153, 0.15)';
+                btn.style.color = '#34D399';
+                btn.style.border = '1px solid #34D399';
+
+                openTechModal();
+                if (window.showToast) window.showToast("Lead secured! Technician ID Card sent to WhatsApp.");
+                
+                if (window.SBSync) {
+                    window.SBSync.syncData().then(() => {
+                        renderLeads();
+                    });
+                }
+            }, 1200);
+        }
+
+        function openTechModal() {
+            document.getElementById('tech-id-modal').classList.add('open');
+        }
+        function closeTechModal() {
+            document.getElementById('tech-id-modal').classList.remove('open');
+        }
+    </script>
+</body>
+
+</html>

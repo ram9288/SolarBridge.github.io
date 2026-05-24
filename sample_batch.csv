@@ -1,0 +1,7 @@
+panel_id,normal_image_path,thermal_image_path,location_coords
+P-101,assets/solar_panel.png,assets/solar_panel.png,"18.52, 73.85"
+P-102,assets/solar_panel.png,assets/solar_panel.png,"18.53, 73.86"
+P-103,assets/solar_panel.png,assets/solar_panel.png,"18.51, 73.84"
+P-104,assets/solar_panel.png,assets/solar_panel.png,"18.55, 73.82"
+P-105,assets/solar_panel.png,assets/solar_panel.png,"18.50, 73.88"
+P-106,assets/solar_panel.png,assets/solar_panel.png,"18.54, 73.81"

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — SolarBridge Platform</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0B1120">
+    <meta name="description" content="Sign in to SolarBridge — India's Solar Fault-to-Fix Platform">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --clr-bg: #0B1120;
+            --clr-surface: #1E293B;
+            --clr-primary: #38BDF8;
+            --clr-secondary: #34D399;
+            --clr-danger: #F43F5E;
+            --clr-accent: #FBBF24;
+            --clr-text: #F8FAFC;
+            --clr-muted: #94A3B8;
+            --font-h: 'Outfit', sans-serif;
+            --font-b: 'Inter', sans-serif;
+            --glass-bg: rgba(15, 23, 42, 0.85);
+            --glass-border: rgba(56, 189, 248, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-b);
+            background: var(--clr-bg);
+            color: var(--clr-text);
+            min-height: 100vh;
+            display: flex;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* ── Dynamic Background ── */
+        .page-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(52, 211, 153, 0.05) 0%, transparent 50%);
+        }
+
+        .page-bg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        /* ── Left Panel (Hero) ── */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 4rem 6rem;
+            position: relative;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.4), transparent);
+        }
+
+        .brand-mark {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .brand-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--clr-primary), #0284c7);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.3);
+            animation: pulse 3s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 20px rgba(56, 189, 248, 0.2); }
+            50% { box-shadow: 0 0 40px rgba(56, 189, 248, 0.4); }
+            100% { box-shadow: 0 0 20px rgba(56, 189, 248, 0.2); }
+        }
+
+        .brand-name {
+            font-family: var(--font-h);
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(to right, #fff, var(--clr-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-title {
+            font-family: var(--font-h);
+            font-size: 3.2rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            color: #fff;
+            letter-spacing: -1px;
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+            color: var(--clr-muted);
+            max-width: 460px;
+            line-height: 1.6;
+            margin-bottom: 2.5rem;
+        }
+
+        .usp-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .usp-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: var(--clr-text);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .usp-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--clr-primary);
+            font-size: 1rem;
+        }
+
+        /* ── Right Panel (Auth) ── */
+        .right-panel {
+            flex: 0.8;
+            min-width: 520px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            background: rgba(30, 41, 59, 0.3);
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Tabs */
+        .auth-tabs {
+            display: flex;
+            background: rgba(30, 41, 59, 0.6);
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 2.5rem;
+        }
+
+        .tab-trigger {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            background: transparent;
+            color: var(--clr-muted);
+            font-family: var(--font-b);
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-trigger.active {
+            background: linear-gradient(135deg, var(--clr-primary), #0284c7);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
+        }
+
+        /* Form Controls */
+        .auth-header {
+            margin-bottom: 2rem;
+        }
+
+        .auth-header h2 {
+            font-family: var(--font-h);
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-header p {
+            color: var(--clr-muted);
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--clr-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.6rem;
+        }
+
+        .input-box {
+            position: relative;
+        }
+
+        .input-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--clr-muted);
+            transition: color 0.3s;
+            z-index: 2;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.9rem 1rem 0.9rem 2.8rem;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: #fff;
+            font-family: var(--font-b);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            border-color: var(--clr-primary);
+            background: rgba(30, 41, 59, 0.8);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1);
+        }
+
+        .form-input:focus~i {
+            color: var(--clr-primary);
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--clr-primary), #0284c7);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-family: var(--font-b);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            transition: all 0.3s;
+            box-shadow: 0 10px 25px rgba(56, 189, 248, 0.25);
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(56, 189, 248, 0.35);
+            filter: brightness(1.1);
+        }
+
+        .btn-action:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .auth-link {
+            color: var(--clr-primary);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: color 0.2s;
+        }
+
+        .auth-link:hover {
+            color: #7dd3fc;
+        }
+
+        /* Notification Toast */
+        .toast {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--clr-surface);
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            display: none;
+            align-items: center;
+            gap: 1rem;
+            z-index: 1000;
+            border: 1px solid var(--glass-border);
+            animation: toastIn 0.4s ease forwards;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .toast.error {
+            border-color: rgba(244, 63, 94, 0.3);
+            color: var(--clr-danger);
+        }
+
+        .toast.success {
+            border-color: rgba(52, 211, 153, 0.3);
+            color: var(--clr-secondary);
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Helpers */
+        .hidden {
+            display: none;
+        }
+
+        /* ── Responsiveness ── */
+        @media (max-width: 1024px) {
+            .left-panel {
+                padding: 4rem 3rem;
+            }
+            .hero-title {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .left-panel {
+                display: none; /* Hide hero on mobile to focus on login */
+            }
+            .right-panel {
+                flex: 1;
+                min-width: 100%;
+                padding: 1.5rem;
+                background: transparent;
+                backdrop-filter: none;
+            }
+            .auth-card {
+                padding: 2rem 1.5rem;
+                box-shadow: none;
+                border: none;
+                background: transparent;
+            }
+            .auth-tabs {
+                margin-bottom: 2rem;
+            }
+            .btn-action {
+                margin-top: 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .auth-header h2 {
+                font-size: 1.5rem;
+            }
+            .tab-trigger {
+                font-size: 0.85rem;
+                padding: 0.6rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page-bg"></div>
+
+    <!-- Toast UI -->
+    <div id="toast" class="toast">
+        <i id="toast-icon" class="fa-solid fa-circle-info"></i>
+        <span id="toast-msg">Checking credentials...</span>
+    </div>
+
+    <!-- Left: Content -->
+    <div class="left-panel">
+        <div class="brand-mark">
+            <div class="brand-icon"><i class="fa-solid fa-bolt-lightning"></i></div>
+            <span class="brand-name">SolarBridge</span>
+        </div>
+        <div class="hero-content">
+            <h1 class="hero-title">Predictive Solar<br>Management.</h1>
+            <p class="hero-subtitle">India's first AI-driven platform for automated solar maintenance, real-time ROI
+                tracking, and expert deployment.</p>
+
+            <div class="usp-list">
+                <div class="usp-item">
+                    <div class="usp-icon"><i class="fa-solid fa-microchip"></i></div>
+                    <span>Neural-link fault diagnostics</span>
+                </div>
+                <div class="usp-item">
+                    <div class="usp-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                    <span>Live efficiency-to-revenue tracking</span>
+                </div>
+                <div class="usp-item">
+                    <div class="usp-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+                    <span>Direct access to verified India-wide repair networks</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Auth UI -->
+    <div class="right-panel">
+        <div class="auth-card">
+            <div class="auth-tabs">
+                <button class="tab-trigger active" id="tab-login" onclick="switchTab('login')">Access Node</button>
+                <button class="tab-trigger" id="tab-signup" onclick="switchTab('signup')">Registry</button>
+            </div>
+
+            <!-- Login Panel -->
+            <div id="panel-login">
+                <div class="auth-header">
+                    <h2>Welcome back</h2>
+                    <p>Establish a secure link to your station</p>
+                </div>
+                <form onsubmit="handleAuth(event, 'login')">
+                    <div class="form-group">
+                        <label class="form-label">Station Identifier (Email)</label>
+                        <div class="input-box">
+                            <i class="fa-solid fa-envelope"></i>
+                            <input type="email" id="login-email" class="form-input" placeholder="node@solarbridge.in"
+                                required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Encryption Key (Password)</label>
+                        <div class="input-box">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <input type="password" id="login-password" class="form-input" placeholder="••••••••"
+                                required>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem;">
+                        <label
+                            style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--clr-muted); cursor:pointer;">
+                            <input type="checkbox" style="accent-color:var(--clr-primary)"> Persistent Link
+                        </label>
+                        <a href="#" class="auth-link"
+                            onclick="notify('Password recovery protocol initiated (Simulated)', 'success')">Lost
+                            Access?</a>
+                    </div>
+                    <button type="submit" class="btn-action" id="login-btn">
+                        <div id="login-spinner" class="spinner"></div>
+                        <span id="login-text">Establish Connection</span>
+                        <i id="login-icon" class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Signup Panel -->
+            <div id="panel-signup" class="hidden">
+                <div class="auth-header">
+                    <h2>New Registry</h2>
+                    <p>Join the SolarBridge mission control network</p>
+                </div>
+                <form onsubmit="handleAuth(event, 'signup')">
+                    <div class="form-group">
+                        <label class="form-label">Full Operator Name</label>
+                        <div class="input-box">
+                            <i class="fa-solid fa-user-gear"></i>
+                            <input type="text" id="signup-name" class="form-input" placeholder="Rahul Sharma" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Platform Role</label>
+                        <div class="input-box">
+                            <i class="fa-solid fa-id-badge"></i>
+                            <select id="signup-role" class="form-input" style="appearance:none; border-right:none;">
+                                <option value="user">Customer / User</option>
+                                <option value="technician">Field Technician</option>
+                                <option value="vendor">Service Vendor</option>
+                                <option value="admin">System Admin (Master)</option>
+                            </select>
+                            <i class="fa-solid fa-caret-down" style="left:auto; right:1rem; pointer-events:none;"></i>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Network Email</label>
+                        <div class="input-box">
+                            <i class="fa-solid fa-at"></i>
+                            <input type="email" id="signup-email" class="form-input" placeholder="node@solarbridge.in"
+                                required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Define Password</label>
+                        <div class="input-box">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="signup-password" class="form-input"
+                                placeholder="Min. 8 characters" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-action" id="signup-btn">
+                        <div id="signup-spinner" class="spinner"></div>
+                        <span id="signup-text">Initialize Node</span>
+                        <i id="signup-icon" class="fa-solid fa-plus"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Quick Access Demo (Inside Card) -->
+            <div style="margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:0.65rem; font-weight:800; color:var(--clr-primary); text-transform:uppercase; margin-bottom:1rem; letter-spacing:1px; text-align:center; opacity:0.8;">One-Click Demo Access</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <button onclick="fillDemo('admin@sb.in')" style="cursor:pointer; padding:10px; background:rgba(56,189,248,0.05); border:1px solid rgba(56,189,248,0.1); border-radius:12px; color:#fff; text-align:left; transition:0.2s;" onmouseover="this.style.background='rgba(56,189,248,0.1)'" onmouseout="this.style.background='rgba(56,189,248,0.05)'">
+                        <div style="font-size:0.8rem; font-weight:800;">Master Admin</div>
+                        <div style="font-size:0.6rem; color:var(--clr-primary);">admin@sb.in</div>
+                    </button>
+                    <button onclick="fillDemo('vendor@sb.in')" style="cursor:pointer; padding:10px; background:rgba(56,189,248,0.05); border:1px solid rgba(56,189,248,0.1); border-radius:12px; color:#fff; text-align:left; transition:0.2s;" onmouseover="this.style.background='rgba(56,189,248,0.1)'" onmouseout="this.style.background='rgba(56,189,248,0.05)'">
+                        <div style="font-size:0.8rem; font-weight:800;">Vendor Hub</div>
+                        <div style="font-size:0.6rem; color:var(--clr-primary);">vendor@sb.in</div>
+                    </button>
+                    <button onclick="fillDemo('tech@sb.in')" style="cursor:pointer; padding:10px; background:rgba(245,158,11,0.05); border:1px solid rgba(245,158,11,0.1); border-radius:12px; color:#fff; text-align:left; transition:0.2s;" onmouseover="this.style.background='rgba(245,158,11,0.1)'" onmouseout="this.style.background='rgba(245,158,11,0.05)'">
+                        <div style="font-size:0.8rem; font-weight:800;">Technician Hub</div>
+                        <div style="font-size:0.6rem; color:var(--clr-warning);">tech@sb.in</div>
+                    </button>
+                    <button onclick="fillDemo('user@sb.in')" style="cursor:pointer; padding:10px; background:rgba(52,211,153,0.05); border:1px solid rgba(52,211,153,0.1); border-radius:12px; color:#fff; text-align:left; transition:0.2s;" onmouseover="this.style.background='rgba(52,211,153,0.1)'" onmouseout="this.style.background='rgba(52,211,153,0.05)'">
+                        <div style="font-size:0.8rem; font-weight:800;">User Profile</div>
+                        <div style="font-size:0.6rem; color:var(--clr-secondary);">user@sb.in</div>
+                    </button>
+                </div>
+                <button onclick="openAllProfilesInTabs()" style="width:100%; margin-top:1.25rem; padding:12px; background:linear-gradient(135deg, rgba(56,189,248,0.12), rgba(52,211,153,0.12)); border:1px solid rgba(56,189,248,0.25); border-radius:12px; color:#fff; font-family:var(--font-b); font-size:0.8rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.2s ease;" onmouseover="this.style.background='linear-gradient(135deg, rgba(56,189,248,0.2), rgba(52,211,153,0.2))'; this.style.borderColor='rgba(56,189,248,0.45)';" onmouseout="this.style.background='linear-gradient(135deg, rgba(56,189,248,0.12), rgba(52,211,153,0.12))'; this.style.borderColor='rgba(56,189,248,0.25)';">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Open All Profiles in Different Tabs
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        function openAllProfilesInTabs() {
+            const profiles = [
+                { url: 'admin.html?autologin=admin' },
+                { url: 'vendor_dashboard.html?autologin=vendor' },
+                { url: 'technician_dashboard.html?autologin=technician' },
+                { url: 'index.html?autologin=user' }
+            ];
+            profiles.forEach(p => {
+                window.open(p.url, '_blank');
+            });
+            notify('Opening all profiles in different tabs...', 'success');
+        }
+
+        // ── Navigation ──
+        function switchTab(type) {
+            document.getElementById('panel-login').classList.toggle('hidden', type !== 'login');
+            document.getElementById('panel-signup').classList.toggle('hidden', type !== 'signup');
+            document.getElementById('tab-login').classList.toggle('active', type === 'login');
+            document.getElementById('tab-signup').classList.toggle('active', type === 'signup');
+        }
+
+        // ── Feedback ──
+        function notify(text, type = '') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-msg');
+
+            toast.className = `toast ${type}`;
+            msg.textContent = text;
+            icon.className = type === 'error' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check';
+
+            toast.style.display = 'flex';
+            setTimeout(() => { toast.style.display = 'none'; }, 4000);
+        }
+
+        function setLoading(type, loading) {
+            const btn = document.getElementById(type + '-btn');
+            const spinner = document.getElementById(type + '-spinner');
+            const text = document.getElementById(type + '-text');
+            const icon = document.getElementById(type + '-icon');
+
+            btn.disabled = loading;
+            spinner.style.display = loading ? 'block' : 'none';
+            icon.style.display = loading ? 'none' : 'block';
+
+            if (loading) {
+                text.textContent = type === 'login' ? 'Synchronizing...' : 'Calibrating...';
+            } else {
+                text.textContent = type === 'login' ? 'Establish Connection' : 'Initialize Node';
+            }
+        }
+
+        // ── Auth Logic (Frontend-Only, No Backend Required) ──
+        function fillDemo(email) {
+            switchTab('login');
+            document.getElementById('login-email').value = email;
+            document.getElementById('login-password').value = '12345678';
+            notify('Demo credentials loaded. Click "Establish Connection" to login.', 'success');
+        }
+
+        // Initialize demo accounts if they don't exist
+        (function initDemoAccounts() {
+            const accounts = JSON.parse(localStorage.getItem('sb_accounts') || '[]');
+            const demoUsers = [
+                { full_name: 'SolarBridge Vendor', email: 'vendor@sb.in', password: '12345678', role: 'vendor' },
+                { full_name: 'SolarBridge User', email: 'user@sb.in', password: '12345678', role: 'user' },
+                { full_name: 'SolarBridge Technician', email: 'tech@sb.in', password: '12345678', role: 'technician' },
+                { full_name: 'SolarBridge Admin', email: 'admin@sb.in', password: '12345678', role: 'admin' }
+            ];
+            
+            demoUsers.forEach(demo => {
+                if (!accounts.find(u => u.email === demo.email)) {
+                    accounts.push(demo);
+                }
+            });
+            localStorage.setItem('sb_accounts', JSON.stringify(accounts));
+        })();
+
+        async function handleAuth(e, type) {
+            e.preventDefault();
+            setLoading(type, true);
+
+            const accounts = JSON.parse(localStorage.getItem('sb_accounts') || '[]');
+
+            try {
+                if (type === 'signup') {
+                    // ── SIGN UP ──
+                    const name     = document.getElementById('signup-name').value.trim();
+                    const email    = document.getElementById('signup-email').value.trim().toLowerCase();
+                    const password = document.getElementById('signup-password').value;
+                    const role     = document.getElementById('signup-role').value;
+
+                    let response, data;
+                    try {
+                        response = await fetch('/api/auth/register', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ full_name: name, email, password, role })
+                        });
+                        data = await response.json();
+                    } catch (netErr) {
+                        // FALLBACK TO LOCAL STORAGE
+                        if (accounts.find(u => u.email === email)) {
+                            notify('Email already registered.', 'error');
+                            setLoading(type, false);
+                            return;
+                        }
+                        const newUser = { id: Date.now(), full_name: name, email, password, role };
+                        accounts.push(newUser);
+                        localStorage.setItem('sb_accounts', JSON.stringify(accounts));
+                        sessionStorage.setItem('SB_SESSION_TOKEN', 'mock-token-' + Date.now());
+                        sessionStorage.setItem('sb_user', JSON.stringify(newUser));
+                        notify('Registry complete (Local)! Redirecting...', 'success');
+                        setTimeout(() => { window.SBAuth.redirectByRole(newUser.role); }, 1200);
+                        return;
+                    }
+                    
+                    if (!response.ok) {
+                        notify(data.detail || 'Registration failed. Please try again.', 'error');
+                        setLoading(type, false);
+                        return;
+                    }
+
+                    // Auto-login after signup
+                    sessionStorage.setItem('SB_SESSION_TOKEN', data.token);
+                    sessionStorage.setItem('sb_user', JSON.stringify(data.user));
+
+                    notify('Registry complete! Redirecting to your dashboard...', 'success');
+                    setTimeout(() => { window.SBAuth.redirectByRole(data.user.role); }, 1200);
+
+                } else {
+                    // ── LOGIN ──
+                    const email    = document.getElementById('login-email').value.trim().toLowerCase();
+                    const password = document.getElementById('login-password').value;
+
+                    let response, data;
+                    try {
+                        response = await fetch('/api/auth/login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email, password })
+                        });
+                        data = await response.json();
+                    } catch (netErr) {
+                        // FALLBACK TO LOCAL STORAGE
+                        const user = accounts.find(u => u.email === email && u.password === password);
+                        if (!user) {
+                            notify('Invalid email or password. Please try again.', 'error');
+                            setLoading(type, false);
+                            return;
+                        }
+                        sessionStorage.setItem('SB_SESSION_TOKEN', 'mock-token-' + Date.now());
+                        sessionStorage.setItem('sb_user', JSON.stringify(user));
+                        notify('Connection established (Local)! Redirecting...', 'success');
+                        setTimeout(() => { window.SBAuth.redirectByRole(user.role); }, 1200);
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        notify(data.detail || 'Invalid email or password. Please try again.', 'error');
+                        setLoading(type, false);
+                        return;
+                    }
+
+                    sessionStorage.setItem('SB_SESSION_TOKEN', data.token);
+                    sessionStorage.setItem('sb_user', JSON.stringify(data.user));
+
+                    notify('Connection established! Redirecting...', 'success');
+                    setTimeout(() => { window.SBAuth.redirectByRole(data.user.role); }, 1200);
+                }
+            } catch (err) {
+                notify('Unexpected error occurred.', 'error');
+                setLoading(type, false);
+            }
+        }
+    </script>
+</body>
+</html>
